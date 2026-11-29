@@ -90,10 +90,19 @@ async function withGalleryFallback<T>(run: (q: NonNullable<ReturnType<typeof bas
 }
 
 export async function listPublicTalents(): Promise<PublicTalent[]> {
-  const { data, error } = await withGalleryFallback(q => q.order('updated_at', { ascending: false }).limit(500));
-  if (error) {
-    console.error('[dienvienvn] Không tải được danh sách diễn viên công khai:', error.message);
-    return [];
+  // Lấy đủ mọi hồ sơ đủ điều kiện (Supabase trả tối đa 1000 dòng / lần nên tải theo từng trang)
+  const PAGE = 1000;
+  const data: unknown[] = [];
+  for (let from = 0; from < 50_000; from += PAGE) {
+    const { data: page, error } = await withGalleryFallback(q => q.order('updated_at', { ascending: false }).order('id').range(from, from + PAGE - 1));
+    if (error) {
+      console.error('[dienvienvn] Không tải được danh sách diễn viên công khai:', error.message);
+      if (!data.length) return [];
+      break;
+    }
+    const rows = (page || []) as unknown[];
+    data.push(...rows);
+    if (rows.length < PAGE) break;
   }
   // Tài khoản test của team dev không hiện ở danh sách công khai / trang chủ / sitemap
   return ((data || []) as unknown as TalentProfile[]).filter(t => !isTestAccount(t)).map(toPublicTalent);
