@@ -11,6 +11,10 @@ export async function GET(req: NextRequest) {
   const g = await guardPartnerAdmin(req, PARTNER_MANAGER_ROLES);
   if ('res' in g) return g.res;
   const { data: referrers, error } = await g.db.from('referrers').select('*').order('created_at', { ascending: false });
+  // ?only=referrers: chỉ danh sách người giới thiệu (ô chọn khi gán tay)
+  if (req.nextUrl.searchParams.get('only') === 'referrers') {
+    return NextResponse.json({ referrers: (referrers || []).map(r => ({ id: r.id, code: r.code, name: r.name })), error: error ? REFERRAL_MISSING : undefined });
+  }
   if (error) return NextResponse.json({ referrers: [], talents: [], error: missing(error.message) ? REFERRAL_MISSING : 'Không tải được danh sách.' });
 
   // Hồ sơ có nguồn giới thiệu (mã link, tự khai hoặc utm quảng cáo)
@@ -87,4 +91,29 @@ export async function DELETE(req: NextRequest) {
   const { error } = await g.db.from('referrers').delete().eq('id', id);
   if (error) return NextResponse.json({ error: 'Không xoá được.' }, { status: 500 });
   return NextResponse.json({ ok: true });
+}
+
+const assignSchema = z.object({
+  talent_ids: z.array(z.string().uuid()).min(1).max(2000),
+  code: z.string().trim().max(60).nullable()
+});
+
+/** Super Admin gán tay / đổi / bỏ người giới thiệu cho các hồ sơ đã chọn. */
+export async function PATCH(req: NextRequest) {
+  const g = await guardPartnerAdmin(req, ['super_admin']);
+  if ('res' in g) return g.res;
+  const parsed = assignSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: 'Thông tin chưa hợp lệ.' }, { status: 400 });
+  const code = parsed.data.code ? cleanRefCode(parsed.data.code) : null;
+  if (parsed.data.code && !code) return NextResponse.json({ error: 'Mã giới thiệu không hợp lệ.' }, { status: 400 });
+  if (code) {
+    const { data } = await g.db.from('referrers').select('id').eq('code', code).maybeSingle();
+    if (!data) return NextResponse.json({ error: `Chưa có người giới thiệu mã "${code}".` }, { status: 400 });
+  }
+  const ids = parsed.data.talent_ids;
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await g.db.from('talent_profiles').update({ referral_code: code }).in('id', ids.slice(i, i + 200));
+    if (error) return NextResponse.json({ error: missing(error.message) ? REFERRAL_MISSING : 'Không lưu được.' }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, updated: ids.length });
 }

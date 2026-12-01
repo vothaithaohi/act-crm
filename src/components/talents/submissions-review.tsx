@@ -18,6 +18,7 @@ import {
   Clock
 } from 'lucide-react';
 import { useCRM } from '@/lib/store/crm-context';
+import { AssignReferrerButton } from './assign-referrer';
 import { REVIEW_STATUS_DETAILS, TalentProfile, TalentReviewStatus, getReviewStatus } from '@/lib/types/crm';
 import { calculateAge, formatPhoneNumber } from '@/lib/utils';
 import { ACT_ACADEMY_SCHOOL, ART_SCHOOLS } from '@/lib/dienvienvn/schools';
@@ -69,7 +70,9 @@ function normalize(s: string) {
 }
 
 export function SubmissionsReview() {
-  const { talents, reviewTalent, refreshTalents, can, isSupabaseConnected } = useCRM();
+  const { talents, reviewTalent, refreshTalents, can, isSupabaseConnected, currentUser, viewAsRole } = useCRM();
+  // Gán người giới thiệu: chỉ Super Admin
+  const isSuperAdmin = (viewAsRole || currentUser?.role) === 'super_admin';
   const [tab, setTab] = useState<Tab>('pending');
   const [query, setQuery] = useState('');
   const [gender, setGender] = useState<'all' | 'male' | 'female' | 'other'>('all');
@@ -285,6 +288,7 @@ export function SubmissionsReview() {
                 <button onClick={() => bulk('rejected')} className="flex items-center gap-1 px-3 py-1.5 rounded-lg border hover:bg-muted font-semibold">
                   <X className="w-3.5 h-3.5" /> Từ chối
                 </button>
+                {isSuperAdmin && <AssignReferrerButton ids={selected.filter(id => list.some(t => t.id === id))} onDone={() => refreshTalents()} />}
               </div>
             )}
           </div>
@@ -341,6 +345,11 @@ export function SubmissionsReview() {
                         {REVIEW_STATUS_DETAILS[status].label}
                       </span>
                       {t.submission_source === 'ai' && <AiBadge />}
+                      {t.referral_code && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-muted/60 text-muted-foreground" title="Người giới thiệu">
+                          ?ref={t.referral_code}
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-2.5 gap-y-0.5">
                       <span>{t.gender === 'female' ? 'Nữ' : t.gender === 'male' ? 'Nam' : 'Khác'}</span>
