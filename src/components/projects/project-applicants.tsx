@@ -286,8 +286,8 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
             const review = t ? getReviewStatus(t) : null;
             const age = t ? calculateAge(t.dob) : null;
             return (
-              <div key={a.id} className={`p-3 rounded-xl border flex flex-col md:flex-row md:items-center gap-3 ${selected.has(a.id) ? 'border-slate-900 bg-muted/40' : testIds.has(a.id) ? TEST_ROW : ''}`}>
-                <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div key={a.id} className={`p-3 rounded-xl border flex flex-col lg:flex-row lg:items-center gap-3 ${selected.has(a.id) ? 'border-slate-900 bg-muted/40' : testIds.has(a.id) ? TEST_ROW : ''}`}>
+                <div className="flex items-center gap-3 flex-1 min-w-0 lg:min-w-[260px]">
                   {canEdit && (
                     <input
                       type="checkbox"
@@ -334,7 +334,7 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
                     {a.note && <p className="text-[11px] italic text-muted-foreground truncate">&ldquo;{a.note}&rdquo;</p>}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0 lg:max-w-[62%] lg:justify-end">
                   {(() => {
                     const tapes = Array.from(new Set([...(a.selftape_urls || []), a.selftape_url || ''].filter(Boolean)));
                     // Self-tape theo yêu cầu của vai: hiện tên yêu cầu
