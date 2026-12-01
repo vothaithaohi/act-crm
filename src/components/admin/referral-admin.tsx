@@ -2,38 +2,25 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Check, Copy, Loader2, Pencil, Plus, QrCode, Share2, Trash2, X } from 'lucide-react';
+import { BarChart3, Check, Copy, Loader2, Pencil, Plus, QrCode, Share2, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { authedFetch } from '@/lib/supabase/authed-fetch';
 import { cleanRefCode } from '@/lib/dienvienvn/referral';
+import { Metric, ReferralGroup, ReferredTalent, Referrer, groupReferrals, pickMetric } from '@/lib/dienvienvn/referral-stats';
 
 const SITE = 'https://www.dienvienvn.com';
 const refLink = (code: string) => `${SITE}/?ref=${code}`;
+const statsLink = (token: string) => `${SITE}/gioi-thieu/${token}`;
 const qrSrc = (code: string) => `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=16&data=${encodeURIComponent(refLink(code))}`;
 
-type Referrer = { id: string; code: string; name: string; note: string | null; created_at: string };
-type Row = {
-  id: string;
-  full_name: string;
-  email: string | null;
-  phone: string | null;
-  review_status: string | null;
-  submitted_at: string | null;
-  created_at: string;
-  referral_code: string | null;
-  referral_note: string | null;
-  utm_source: string | null;
-  utm_campaign: string | null;
-  applied: boolean;
-};
-type Metric = 'all' | 'approved' | 'applied';
-type Group = { key: string; title: string; code?: string; referrer?: Referrer; rows: Row[] };
+type Row = ReferredTalent;
+type Group = ReferralGroup;
 
 const inputCls = 'w-full h-10 px-3 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-black/10';
 const labelCls = 'block text-xs font-semibold text-muted-foreground mb-1.5';
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—');
 const STATUS: Record<string, string> = { approved: 'Đã duyệt', rejected: 'Từ chối', pending: 'Chờ duyệt' };
-const pick = (rows: Row[], m: Metric) => (m === 'approved' ? rows.filter(r => r.review_status === 'approved') : m === 'applied' ? rows.filter(r => r.applied) : rows);
+const pick = pickMetric;
 
 async function copy(text: string) {
   try {
@@ -75,19 +62,7 @@ export function ReferralAdmin() {
     load();
   }, [load]);
 
-  const groups = useMemo<Group[]>(() => {
-    const list = referrers || [];
-    const known = new Set(list.map(r => r.code));
-    const out: Group[] = list.map(r => ({ key: r.code, title: r.name, code: r.code, referrer: r, rows: rows.filter(t => t.referral_code === r.code) }));
-    // Mã có trong hồ sơ nhưng chưa tạo người giới thiệu
-    const orphan = Array.from(new Set(rows.map(t => t.referral_code).filter((c): c is string => !!c && !known.has(c))));
-    for (const c of orphan) out.push({ key: c, title: `Mã “${c}” (chưa có trong danh sách)`, code: c, rows: rows.filter(t => t.referral_code === c) });
-    const self = rows.filter(t => !t.referral_code && t.referral_note);
-    if (self.length) out.push({ key: '__note', title: 'Tự khai trong form (không qua link)', rows: self });
-    const ads = rows.filter(t => !t.referral_code && !t.referral_note && t.utm_source);
-    if (ads.length) out.push({ key: '__utm', title: 'Quảng cáo (utm, không có mã giới thiệu)', rows: ads });
-    return out;
-  }, [referrers, rows]);
+  const groups = useMemo<Group[]>(() => groupReferrals(referrers || [], rows), [referrers, rows]);
 
   const save = async () => {
     if (!form) return;
@@ -219,6 +194,15 @@ export function ReferralAdmin() {
                       {g.referrer && (
                         <button title="Mã QR" onClick={() => setQr(g.referrer!)} className="p-1.5 rounded-md border hover:bg-muted">
                           <QrCode className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {g.referrer?.stats_token && (
+                        <button
+                          title="Sao chép link xem số liệu (gửi cho người giới thiệu, không cần đăng nhập)"
+                          onClick={() => copy(statsLink(g.referrer!.stats_token!))}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border hover:bg-muted text-xs font-semibold"
+                        >
+                          <BarChart3 className="w-3.5 h-3.5" /> Link số liệu
                         </button>
                       )}
                     </div>

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bot, BriefcaseBusiness, CalendarClock, CheckCircle2, ClipboardCheck, Handshake, PhoneCall, UserPlus, Webhook } from 'lucide-react';
+import { ArrowRight, Bot, BriefcaseBusiness, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, SlidersHorizontal, ClipboardCheck, Handshake, PhoneCall, UserPlus, Webhook } from 'lucide-react';
 import { useCRM } from '@/lib/store/crm-context';
 import { formatPhoneNumber } from '@/lib/utils';
 import { AIReportModal } from '@/components/ai/ai-report-modal';
@@ -13,6 +13,7 @@ import { isDeadlinePassed } from '@/lib/projects/types';
 import { useGuests } from '@/lib/guests/use-guests';
 import { authedFetch } from '@/lib/supabase/authed-fetch';
 import { createClient } from '@/lib/supabase/client';
+import { ReferralWidget } from '@/components/dashboard/referral-widget';
 
 const DAY = 86400000;
 const withinDays = (iso: string | undefined | null, days: number) => !!iso && Date.now() - Date.parse(iso) <= days * DAY;
@@ -127,30 +128,22 @@ function LeadsList({ limit = 6 }: { limit?: number }) {
   );
 }
 
-/** todo=false: vai trò Chỉ xem — không có khối "Việc cần làm" (các việc duyệt không thuộc quyền của vai trò này). */
-function CastingSections({ showLeads, todo = true }: { showLeads: boolean; todo?: boolean }) {
-  const { talents, leads } = useCRM();
+/* ---------- Các khối của nhóm Casting (dùng lại cho trang Tổng quan tuỳ chỉnh của Super Admin) ---------- */
+function useCastingData() {
+  const { talents } = useCRM();
   const { projects, applications } = useProjects();
-  const { partners, crewJobs } = usePendingApprovals(todo);
-
-  const pendingTalents = talents.filter(t => getReviewStatus(t) === 'pending').length;
-  const approved = talents.filter(t => getReviewStatus(t) === 'approved').length;
   const open = projects.filter(p => p.status === 'open' && !isDeadlinePassed(p.deadline));
   const newApps = applications.filter(a => withinDays(a.created_at, 7));
   const roles = open.reduce((n, p) => n + (p.roles?.length || 0), 0);
-  const soon = open
-    .filter(p => p.deadline && Date.parse(`${p.deadline}T23:59:59+07:00`) - Date.now() <= 7 * DAY)
-    .sort((a, b) => (a.deadline || '').localeCompare(b.deadline || ''));
-  const newTalents = talents
-    .filter(t => t.submission_source === 'dienvienvn')
-    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
-    .slice(0, 6);
-  const appsByProject = (id: string) => newApps.filter(a => a.project_id === id).length;
+  return { talents, projects, applications, open, newApps, roles };
+}
 
+function TodoBlock() {
+  const { talents, newApps } = useCastingData();
+  const { partners, crewJobs } = usePendingApprovals(true);
+  const pendingTalents = talents.filter(t => getReviewStatus(t) === 'pending').length;
   return (
     <>
-      {todo && (
-      <>
       <SectionTitle>Việc cần làm hôm nay</SectionTitle>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <TodoCard icon={ClipboardCheck} label="Hồ sơ chờ duyệt" count={pendingTalents} href="/talents" hint="Hồ sơ diễn viên từ dienvienvn.com" />
@@ -158,9 +151,16 @@ function CastingSections({ showLeads, todo = true }: { showLeads: boolean; todo?
         <TodoCard icon={Handshake} label="Đối tác chờ duyệt" count={partners} href="/admin/partners" hint="Tài khoản đối tác tự đăng ký" />
         <TodoCard icon={BriefcaseBusiness} label="Tin tuyển ekip chờ duyệt" count={crewJobs} href="/crew-jobs" hint="Tin đối tác gửi" />
       </div>
-      </>
-      )}
+    </>
+  );
+}
 
+function StatsBlock({ showLeads }: { showLeads: boolean }) {
+  const { leads } = useCRM();
+  const { talents, applications, open, newApps, roles } = useCastingData();
+  const approved = talents.filter(t => getReviewStatus(t) === 'approved').length;
+  return (
+    <>
       <SectionTitle>Số liệu</SectionTitle>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {showLeads ? (
@@ -181,59 +181,86 @@ function CastingSections({ showLeads, todo = true }: { showLeads: boolean; todo?
         <Stat label="Diễn viên đã duyệt" value={approved} hint={`Tổng ${talents.length} hồ sơ`} />
         <Stat label="Dự án đang casting" value={open.length} hint={showLeads ? `${roles} vai · ${newApps.length} ứng tuyển mới 7 ngày` : `${roles} vai đang tuyển`} />
       </div>
+    </>
+  );
+}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Panel title="Dự án sắp hết hạn nộp (7 ngày)" href="/projects">
-          {soon.length === 0 ? (
-            <Empty>Không có dự án nào sắp hết hạn.</Empty>
-          ) : (
-            <div className="divide-y divide-border/60">
-              {soon.map(p => (
-                <Link key={p.id} href={`/projects/${p.id}`} className="py-3 flex items-center justify-between gap-3 text-xs hover:bg-muted/40 -mx-2 px-2 rounded-lg">
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm truncate">
-                      <span className="font-mono text-[11px] mr-1.5 text-muted-foreground">{p.code}</span>
-                      {p.title}
-                    </div>
-                    <div className="text-muted-foreground">
-                      {p.roles?.length || 0} vai · {appsByProject(p.id)} ứng tuyển mới
-                    </div>
-                  </div>
-                  <span className="shrink-0 inline-flex items-center gap-1 text-amber-700 font-semibold">
-                    <CalendarClock className="w-3.5 h-3.5" /> {new Date(p.deadline as string).toLocaleDateString('vi-VN')}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Panel>
-        {showLeads ? (
-          <LeadsList />
-        ) : (
-          <Panel title="Diễn viên mới nộp hồ sơ" href="/talents">
-            {newTalents.length === 0 ? (
-              <Empty>Chưa có hồ sơ mới từ dienvienvn.com.</Empty>
-            ) : (
-              <div className="divide-y divide-border/60">
-                {newTalents.map(t => (
-                  <Link key={t.id} href={talentPath(t)} className="py-2.5 flex items-center gap-3 text-xs hover:bg-muted/40 -mx-2 px-2 rounded-lg">
-                    <div className="w-9 h-11 rounded-md overflow-hidden bg-muted shrink-0 border">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {t.headshot_url && <img src={t.headshot_url} alt="" className="w-full h-full object-cover object-top" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-sm truncate">{t.full_name}</div>
-                      <div className="text-muted-foreground">{t.created_at ? new Date(t.created_at).toLocaleDateString('vi-VN') : ''}</div>
-                    </div>
-                    <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
-                      {getReviewStatus(t) === 'pending' ? 'Chờ duyệt' : getReviewStatus(t) === 'approved' ? 'Đã duyệt' : 'Chưa duyệt'}
-                    </span>
-                  </Link>
-                ))}
+function DeadlinesPanel() {
+  const { open, newApps } = useCastingData();
+  const soon = open
+    .filter(p => p.deadline && Date.parse(`${p.deadline}T23:59:59+07:00`) - Date.now() <= 7 * DAY)
+    .sort((a, b) => (a.deadline || '').localeCompare(b.deadline || ''));
+  const appsByProject = (id: string) => newApps.filter(a => a.project_id === id).length;
+  return (
+    <Panel title="Dự án sắp hết hạn nộp (7 ngày)" href="/projects">
+      {soon.length === 0 ? (
+        <Empty>Không có dự án nào sắp hết hạn.</Empty>
+      ) : (
+        <div className="divide-y divide-border/60">
+          {soon.map(p => (
+            <Link key={p.id} href={`/projects/${p.id}`} className="py-3 flex items-center justify-between gap-3 text-xs hover:bg-muted/40 -mx-2 px-2 rounded-lg">
+              <div className="min-w-0">
+                <div className="font-bold text-sm truncate">
+                  <span className="font-mono text-[11px] mr-1.5 text-muted-foreground">{p.code}</span>
+                  {p.title}
+                </div>
+                <div className="text-muted-foreground">
+                  {p.roles?.length || 0} vai · {appsByProject(p.id)} ứng tuyển mới
+                </div>
               </div>
-            )}
-          </Panel>
-        )}
+              <span className="shrink-0 inline-flex items-center gap-1 text-amber-700 font-semibold">
+                <CalendarClock className="w-3.5 h-3.5" /> {new Date(p.deadline as string).toLocaleDateString('vi-VN')}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function NewTalentsPanel() {
+  const { talents } = useCRM();
+  const newTalents = talents
+    .filter(t => t.submission_source === 'dienvienvn')
+    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+    .slice(0, 6);
+  return (
+    <Panel title="Diễn viên mới nộp hồ sơ" href="/talents">
+      {newTalents.length === 0 ? (
+        <Empty>Chưa có hồ sơ mới từ dienvienvn.com.</Empty>
+      ) : (
+        <div className="divide-y divide-border/60">
+          {newTalents.map(t => (
+            <Link key={t.id} href={talentPath(t)} className="py-2.5 flex items-center gap-3 text-xs hover:bg-muted/40 -mx-2 px-2 rounded-lg">
+              <div className="w-9 h-11 rounded-md overflow-hidden bg-muted shrink-0 border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {t.headshot_url && <img src={t.headshot_url} alt="" className="w-full h-full object-cover object-top" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-sm truncate">{t.full_name}</div>
+                <div className="text-muted-foreground">{t.created_at ? new Date(t.created_at).toLocaleDateString('vi-VN') : ''}</div>
+              </div>
+              <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
+                {getReviewStatus(t) === 'pending' ? 'Chờ duyệt' : getReviewStatus(t) === 'approved' ? 'Đã duyệt' : 'Chưa duyệt'}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** todo=false: vai trò Chỉ xem — không có khối "Việc cần làm" (các việc duyệt không thuộc quyền của vai trò này). */
+function CastingSections({ showLeads, todo = true }: { showLeads: boolean; todo?: boolean }) {
+  return (
+    <>
+      {todo && <TodoBlock />}
+      <StatsBlock showLeads={showLeads} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <DeadlinesPanel />
+        {showLeads ? <LeadsList /> : <NewTalentsPanel />}
       </div>
     </>
   );
@@ -367,17 +394,158 @@ function DeveloperSections() {
   );
 }
 
-/** Trang tổng quan CRM: hiện việc cần làm, số liệu và danh sách theo vai trò của người đăng nhập. */
-export default function DashboardOverviewPage() {
-  const { leads, talents, currentUser, viewAsRole } = useCRM();
+/* ---------- Báo cáo AI ---------- */
+function AiBlock() {
+  const { leads, talents } = useCRM();
   const [isAiReportOpen, setIsAiReportOpen] = useState(false);
   const [aiReportType, setAiReportType] = useState<'ads_optimization' | 'finance'>('ads_optimization');
+  return (
+    <>
+      <div className="p-6 rounded-3xl border border-white/10 act-hero text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Bot className="w-5 h-5 text-[#d4ae6a]" />
+            <span className="font-extrabold text-base tracking-tight text-white">Báo Cáo AI Claude (Growth &amp; Finance Intelligence)</span>
+          </div>
+          <p className="text-xs text-neutral-300">
+            Khai phá dữ liệu {leads.length} lead và {talents.length} diễn viên ACT Academy để xuất báo cáo tối ưu hoá và tài chính.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => {
+              setAiReportType('ads_optimization');
+              setIsAiReportOpen(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl act-gold-bg text-black font-bold text-xs shadow-md shadow-[#a87b3f]/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          >
+            🤖 Claude: Phân tích Tối ưu Ads
+          </button>
+          <button
+            onClick={() => {
+              setAiReportType('finance');
+              setIsAiReportOpen(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+          >
+            📊 Claude: Báo cáo Tài chính Lead
+          </button>
+        </div>
+      </div>
+      <AIReportModal isOpen={isAiReportOpen} onClose={() => setIsAiReportOpen(false)} initialType={aiReportType} />
+    </>
+  );
+}
+
+/* ---------- Super Admin: tự chọn các khối hiển thị trên trang Tổng quan ---------- */
+type WidgetId = 'todo' | 'stats' | 'deadlines' | 'leads' | 'new_talents' | 'referrals' | 'ai';
+const WIDGETS: { id: WidgetId; label: string; full: boolean; render: () => React.ReactNode }[] = [
+  { id: 'todo', label: 'Việc cần làm hôm nay', full: true, render: () => <TodoBlock /> },
+  { id: 'stats', label: 'Số liệu', full: true, render: () => <StatsBlock showLeads /> },
+  { id: 'deadlines', label: 'Dự án sắp hết hạn nộp', full: false, render: () => <DeadlinesPanel /> },
+  { id: 'leads', label: 'Lead mới nhất', full: false, render: () => <LeadsList /> },
+  { id: 'new_talents', label: 'Diễn viên mới nộp hồ sơ', full: false, render: () => <NewTalentsPanel /> },
+  { id: 'referrals', label: 'Giới thiệu (Referral) theo dự án', full: true, render: () => <ReferralWidget /> },
+  { id: 'ai', label: 'Báo cáo AI Claude', full: true, render: () => <AiBlock /> }
+];
+type Prefs = { order: string[]; hidden: string[] };
+const DEFAULT_PREFS: Prefs = { order: ['todo', 'stats', 'deadlines', 'leads', 'referrals', 'new_talents', 'ai'], hidden: ['new_talents'] };
+const PREFS_KEY = 'act_crm_dashboard_widgets';
+
+function useDashboardPrefs() {
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+      if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) setPrefs(v);
+    } catch {}
+    authedFetch('/api/admin/dashboard-prefs', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => d?.widgets && setPrefs(d.widgets))
+      .catch(() => {});
+  }, []);
+  const save = (next: Prefs) => {
+    setPrefs(next);
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+    } catch {}
+    authedFetch('/api/admin/dashboard-prefs', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) }).catch(() => {});
+  };
+  // Khối mới thêm sau này (chưa có trong thứ tự đã lưu) hiện ở cuối
+  const ordered = [...prefs.order.filter(id => WIDGETS.some(w => w.id === id)), ...WIDGETS.map(w => w.id).filter(id => !prefs.order.includes(id))];
+  return { prefs: { ...prefs, order: ordered }, save };
+}
+
+function CustomDashboard({ editing }: { editing: boolean }) {
+  const { prefs, save } = useDashboardPrefs();
+  const visible = prefs.order.filter(id => !prefs.hidden.includes(id));
+  const move = (id: string, dir: -1 | 1) => {
+    const order = [...prefs.order];
+    const i = order.indexOf(id);
+    const j = i + dir;
+    if (j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    save({ ...prefs, order });
+  };
+  const toggle = (id: string) => save({ ...prefs, hidden: prefs.hidden.includes(id) ? prefs.hidden.filter(x => x !== id) : [...prefs.hidden, id] });
+  return (
+    <>
+      {editing && (
+        <div className="bg-card rounded-2xl border p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-bold text-base">Chọn các khối hiển thị</h3>
+            <button onClick={() => save(DEFAULT_PREFS)} className="text-xs font-semibold text-muted-foreground hover:text-foreground">
+              Khôi phục mặc định
+            </button>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {prefs.order.map((id, i) => {
+              const w = WIDGETS.find(x => x.id === id)!;
+              const on = !prefs.hidden.includes(id);
+              return (
+                <li key={id} className="py-2 flex items-center gap-3 text-sm">
+                  <input type="checkbox" checked={on} onChange={() => toggle(id)} className="w-4 h-4 accent-slate-900" id={`w-${id}`} />
+                  <label htmlFor={`w-${id}`} className={`flex-1 ${on ? 'font-semibold' : 'text-muted-foreground'}`}>
+                    {w.label}
+                  </label>
+                  <button onClick={() => move(id, -1)} disabled={i === 0} className="p-1 rounded-md border hover:bg-muted disabled:opacity-30" aria-label="Lên">
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => move(id, 1)} disabled={i === prefs.order.length - 1} className="p-1 rounded-md border hover:bg-muted disabled:opacity-30" aria-label="Xuống">
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {visible.map(id => {
+          const w = WIDGETS.find(x => x.id === id)!;
+          return (
+            <div key={id} className={`min-w-0 ${w.full ? 'lg:col-span-2 space-y-4' : ''}`}>
+              {w.render()}
+            </div>
+          );
+        })}
+      </div>
+      {visible.length === 0 && <Empty>Chưa chọn khối nào. Bấm Tuỳ chỉnh để chọn.</Empty>}
+    </>
+  );
+}
+
+/** Trang tổng quan CRM: hiện việc cần làm, số liệu và danh sách theo vai trò của người đăng nhập. */
+export default function DashboardOverviewPage() {
+  const { currentUser, viewAsRole } = useCRM();
+  const [editing, setEditing] = useState(false);
   // Super Admin đang "xem với vai trò…" → trang tổng quan của vai trò đó
   const role = (viewAsRole || currentUser?.role || 'developer') as UserRole;
-  const showAi = role === 'super_admin' || role === 'marketing';
+  const custom = role === 'super_admin';
+  const showAi = role === 'marketing';
 
   const sections = useMemo(() => {
-    if (role === 'super_admin') return <CastingSections showLeads />;
+    if (role === 'super_admin') return null;
     if (role === 'casting') return <CastingSections showLeads={false} />;
     if (role === 'sales') return <SalesSections />;
     if (role === 'marketing') return <MarketingSections />;
@@ -396,48 +564,24 @@ export default function DashboardOverviewPage() {
             <span className={`ml-2 inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full border ${ROLE_DETAILS[role]?.badge || ''}`}>{ROLE_DETAILS[role]?.label || role}</span>
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <CheckCircle2 className="w-4 h-4" /> {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CheckCircle2 className="w-4 h-4" /> {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
+          </div>
+          {custom && (
+            <button
+              onClick={() => setEditing(v => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold ${editing ? 'bg-foreground text-background' : 'bg-card hover:bg-muted'}`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" /> {editing ? 'Xong' : 'Tuỳ chỉnh'}
+            </button>
+          )}
         </div>
       </div>
 
-      {sections}
+      {custom ? <CustomDashboard editing={editing} /> : sections}
 
-      {showAi && (
-        <div className="p-6 rounded-3xl border border-white/10 act-hero text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Bot className="w-5 h-5 text-[#d4ae6a]" />
-              <span className="font-extrabold text-base tracking-tight text-white">Báo Cáo AI Claude (Growth &amp; Finance Intelligence)</span>
-            </div>
-            <p className="text-xs text-neutral-300">
-              Khai phá dữ liệu {leads.length} lead và {talents.length} diễn viên ACT Academy để xuất báo cáo tối ưu hoá và tài chính.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => {
-                setAiReportType('ads_optimization');
-                setIsAiReportOpen(true);
-              }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl act-gold-bg text-black font-bold text-xs shadow-md shadow-[#a87b3f]/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
-            >
-              🤖 Claude: Phân tích Tối ưu Ads
-            </button>
-            <button
-              onClick={() => {
-                setAiReportType('finance');
-                setIsAiReportOpen(true);
-              }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-            >
-              📊 Claude: Báo cáo Tài chính Lead
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showAi && <AIReportModal isOpen={isAiReportOpen} onClose={() => setIsAiReportOpen(false)} initialType={aiReportType} />}
+      {showAi && <AiBlock />}
     </div>
   );
 }

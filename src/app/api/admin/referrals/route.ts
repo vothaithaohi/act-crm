@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { guardPartnerAdmin, PARTNER_MANAGER_ROLES } from '@/lib/dienvienvn/partner-admin';
 import { REFERRAL_MISSING, cleanRefCode } from '@/lib/dienvienvn/referral';
+import { newStatsToken } from '@/lib/dienvienvn/referral-stats';
 
 // Mục "Giới thiệu (Referral)" trong CRM: người giới thiệu + hồ sơ diễn viên mỗi người mang về.
 const missing = (m?: string) => /referrers|referral_code|schema cache|does not exist/i.test(m || '');
@@ -25,15 +26,25 @@ export async function GET(req: NextRequest) {
     talents.push(...(data || []));
     if (!data || data.length < 1000) break;
   }
-  // Đã ứng tuyển dự án nào chưa
-  const applied = new Set<string>();
+  // Các vai đã ứng tuyển của từng hồ sơ (để lọc theo dự án)
+  const apps = new Map<string, { project_id: string; role_id: string }[]>();
   const ids = talents.map(t => t.id as string);
   for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await g.db.from('project_applications').select('talent_id').in('talent_id', ids.slice(i, i + 200));
-    for (const a of data || []) applied.add(a.talent_id as string);
+    const { data } = await g.db.from('project_applications').select('talent_id, project_id, role_id').in('talent_id', ids.slice(i, i + 200));
+    for (const a of data || []) {
+      const list = apps.get(a.talent_id as string) || [];
+      list.push({ project_id: a.project_id as string, role_id: a.role_id as string });
+      apps.set(a.talent_id as string, list);
+    }
+  }
+  // Người giới thiệu chưa có link xem số liệu → tạo
+  for (const r of referrers || []) {
+    if (r.stats_token !== null) continue;
+    r.stats_token = newStatsToken();
+    await g.db.from('referrers').update({ stats_token: r.stats_token }).eq('id', r.id);
   }
   return NextResponse.json(
-    { referrers, talents: talents.map(t => ({ ...t, applied: applied.has(t.id as string) })) },
+    { referrers, talents: talents.map(t => ({ ...t, applied: apps.has(t.id as string), apps: apps.get(t.id as string) || [] })) },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
@@ -55,8 +66,12 @@ export async function POST(req: NextRequest) {
   const row = { name: parsed.data.name, code, note: parsed.data.note || null };
   const q = parsed.data.id
     ? g.db.from('referrers').update(row).eq('id', parsed.data.id).select('*').maybeSingle()
-    : g.db.from('referrers').insert({ ...row, created_by: g.staff.email }).select('*').maybeSingle();
-  const { data, error } = await q;
+    : g.db.from('referrers').insert({ ...row, created_by: g.staff.email, stats_token: newStatsToken() }).select('*').maybeSingle();
+  let { data, error } = await q;
+  // Chưa chạy migration 20261205 (chưa có cột stats_token): tạo không kèm link số liệu
+  if (error && !parsed.data.id && /stats_token/i.test(error.message)) {
+    ({ data, error } = await g.db.from('referrers').insert({ ...row, created_by: g.staff.email }).select('*').maybeSingle());
+  }
   if (error) {
     if (error.code === '23505') return NextResponse.json({ error: `Mã "${code}" đã có người dùng, chọn mã khác.` }, { status: 409 });
     return NextResponse.json({ error: missing(error.message) ? REFERRAL_MISSING : 'Không lưu được.' }, { status: 500 });
