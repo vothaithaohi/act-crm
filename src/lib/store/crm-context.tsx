@@ -319,7 +319,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
             setCurrentUser(staff);
             await loadSupabaseData(supabase);
           } else {
-            if (session) await supabase.auth.signOut();
+            if (session) await supabase.auth.signOut({ scope: 'local' });
             setCurrentUser(null);
           }
         } catch (err) {
@@ -490,7 +490,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
       }
       const staff = await fetchStaffProfile(supabase, cleanEmail);
       if (!staff) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         toast.error('Tài khoản chưa được cấp quyền CRM', {
           description: 'Liên hệ Ban Giám Đốc để thêm email này vào danh sách nhân sự (bảng profiles).'
         });
@@ -556,7 +556,8 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     setCurrentUser(null);
     const supabase = createClient();
     if (supabase) {
-      supabase.auth.signOut();
+      // Chỉ thoát trên thiết bị này, không làm mất đăng nhập ở các máy khác
+      supabase.auth.signOut({ scope: 'local' });
       setLeads([]);
       setTalents([]);
     }

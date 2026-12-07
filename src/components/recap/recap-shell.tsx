@@ -46,7 +46,7 @@ export function RecapShell({ children }: { children: React.ReactNode }) {
               <div className="flex items-center gap-3 text-sm">
                 <span className="hidden text-muted-foreground sm:inline">{email}</span>
                 <button
-                  onClick={() => createClient()?.auth.signOut()}
+                  onClick={() => createClient()?.auth.signOut({ scope: 'local' })}
                   className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-medium hover:bg-muted"
                 >
                   <LogOut className="h-4 w-4" /> Đăng xuất

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActMark } from '@/components/brand/act-mark';
 import { useRouter } from 'next/navigation';
 import { 
@@ -28,6 +28,11 @@ export default function LoginPage() {
   
   const { login, logout, currentUser, isAuthenticated } = useCRM();
   const router = useRouter();
+
+  // Bị đưa về đây vì phiên đăng nhập hết hạn (xem authedFetch)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('expired')) setErrorMessage('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
