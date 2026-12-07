@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, Check, Copy, Link2, Loader2, Megaphone, Pencil, Plus, QrCode, Search, Share2, Trash2, X } from 'lucide-react';
+import { BarChart3, Check, Clapperboard, Copy, Link2, Loader2, Megaphone, Pencil, Plus, QrCode, Search, Share2, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { createPortal } from 'react-dom';
 import { authedFetch } from '@/lib/supabase/authed-fetch';
 import { cleanRefCode } from '@/lib/dienvienvn/referral';
 import { Metric, ReferralGroup, ReferredTalent, Referrer, groupReferrals, pickMetric } from '@/lib/dienvienvn/referral-stats';
+import { useProjects } from '@/lib/projects/use-projects';
+import { isAcceptingApplications, projectPathName, publicProjectName, roleSlug, visibleRoles } from '@/lib/projects/types';
 
 const SITE = 'https://www.dienvienvn.com';
 const refLink = (code: string) => `${SITE}/?ref=${code}`;
@@ -61,6 +63,7 @@ export function ReferralAdmin() {
   const [problem, setProblem] = useState('');
   const [form, setForm] = useState<FormState | null>(null);
   const [qr, setQr] = useState<Referrer | null>(null);
+  const [projLink, setProjLink] = useState<Referrer | null>(null);
   const [open, setOpen] = useState<{ key: string; metric: Metric } | null>(null);
 
   const load = useCallback(async () => {
@@ -156,6 +159,9 @@ export function ReferralAdmin() {
                     <button title="Sao chép link giới thiệu" onClick={() => copy(refLink(g.code!))} className={iconBtn}>
                       <Link2 className="w-4 h-4" />
                     </button>
+                    <button title="Link dự án (gắn mã giới thiệu)" onClick={() => setProjLink(g.referrer!)} className={iconBtn}>
+                      <Clapperboard className="w-4 h-4" />
+                    </button>
                     <button title="Mã QR" onClick={() => setQr(g.referrer!)} className={iconBtn}>
                       <QrCode className="w-4 h-4" />
                     </button>
@@ -200,6 +206,7 @@ export function ReferralAdmin() {
       <Overlay>
         {form && <ReferrerForm form={form} setForm={setForm} onSaved={load} />}
         {qr && <QrDialog r={qr} onClose={() => setQr(null)} />}
+        {projLink && <ProjectLinkDialog r={projLink} onClose={() => setProjLink(null)} />}
         {opened && open && <TalentDrawer g={opened} metric={open.metric} setMetric={m => setOpen({ key: opened.key, metric: m })} onClose={() => setOpen(null)} />}
       </Overlay>
     </div>
@@ -412,6 +419,87 @@ function QrDialog({ r, onClose }: { r: Referrer; onClose: () => void }) {
             Đóng
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Link trang dự án / vai có gắn ?ref= của người giới thiệu, chọn tiếng Việt hoặc tiếng Anh. */
+function ProjectLinkDialog({ r, onClose }: { r: Referrer; onClose: () => void }) {
+  const { projects, loading } = useProjects();
+  const [projectId, setProjectId] = useState('');
+  const [roleId, setRoleId] = useState('');
+  const [lang, setLang] = useState<'vi' | 'en'>('vi');
+  const list = useMemo(
+    () => projects.filter(p => isAcceptingApplications(p)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')),
+    [projects]
+  );
+  const project = list.find(p => p.id === projectId) || null;
+  const roles = project ? visibleRoles(project.roles) : [];
+  const role = roles.find(x => x.id === roleId) || null;
+  const link = project
+    ? `${SITE}${lang === 'en' ? '/en' : ''}/du-an/${projectPathName(publicProjectName(project), project.code) || project.id}${role ? `/${roleSlug(role, project.roles)}` : ''}?ref=${r.code}`
+    : '';
+  const field = 'h-10 w-full px-3 rounded-lg border bg-background text-sm outline-none focus:ring-2 focus:ring-brand-500/20';
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-lg space-y-4 rounded-2xl bg-card p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-lg font-bold">Link dự án · {r.name}</div>
+          <button onClick={onClose} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="Đóng">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-muted-foreground">Dự án</label>
+          <select
+            value={projectId}
+            onChange={e => {
+              setProjectId(e.target.value);
+              setRoleId('');
+            }}
+            className={field}
+          >
+            <option value="">{loading ? 'Đang tải…' : list.length ? 'Chọn dự án đang nhận hồ sơ' : 'Chưa có dự án đang nhận hồ sơ'}</option>
+            {list.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.code} · {p.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        {project && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-muted-foreground">Vai</label>
+            <select value={roleId} onChange={e => setRoleId(e.target.value)} className={field}>
+              <option value="">Cả dự án ({roles.length} vai)</option>
+              {roles.map(x => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="flex gap-2">
+          {(['vi', 'en'] as const).map(l => (
+            <button
+              key={l}
+              onClick={() => setLang(l)}
+              className={`h-9 flex-1 rounded-lg border text-sm font-semibold ${lang === l ? 'bg-foreground text-background border-foreground' : 'hover:bg-muted'}`}
+            >
+              {l === 'vi' ? 'Tiếng Việt' : 'Tiếng Anh'}
+            </button>
+          ))}
+        </div>
+        {link && <div className="rounded-lg border bg-muted/40 px-3 py-2.5 font-mono text-xs break-all">{link}</div>}
+        <button
+          disabled={!link}
+          onClick={() => copy(link)}
+          className="h-10 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground text-background text-sm font-semibold disabled:opacity-40"
+        >
+          <Copy className="w-4 h-4" /> Sao chép link
+        </button>
       </div>
     </div>
   );
