@@ -14,13 +14,14 @@ import {
   ProducerDecision,
   ProjectApplication,
   PublicProject,
-  checkApplication,
+  SelftapeItem,
   matchesProjectSlug,
   producerTokenFromParam,
   readLocal,
   toPublicProject,
   writeLocal
 } from './types';
+import { applicationProblem, collectTapes } from './application-tapes';
 
 function localTalents(): TalentProfile[] {
   const map = new Map<string, TalentProfile>();
@@ -91,10 +92,11 @@ export function saveLocalApplication(a: Pick<ProjectApplication, 'project_id' | 
 }
 
 /** Kiểm tra đơn ứng tuyển kèm hồ sơ mới ở chế độ demo (server không đọc được localStorage). */
-export function checkLocalApplication(projectId: string, roleId: string, selftape: string): string | null {
+export function checkLocalApplication(projectId: string, roleId: string, selftape: string, items: SelftapeItem[] = []): string | null {
   const project = readLocal<CastingProject>(LOCAL_PROJECTS_KEY).find(p => p.id === projectId);
   if (!project) return 'Dự án ứng tuyển không còn tồn tại.';
-  return checkApplication(project, roleId, selftape);
+  const t = collectTapes(project.roles?.find(r => r.id === roleId), items, [selftape]);
+  return t.error || applicationProblem(project, roleId, t);
 }
 
 export async function fetchProducerView(token: string): Promise<ProducerView | null> {

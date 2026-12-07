@@ -9,7 +9,8 @@ import { clientIp, isRateLimited } from '@/lib/dienvienvn/rate-limit';
 import { getServiceDb, MISCONFIGURED_MESSAGE } from '@/lib/projects/server';
 import { findTalentByEmail, sendAccountEmail, writeTalent } from '@/lib/dienvienvn/actor-server';
 import { TalentProfile } from '@/lib/types/crm';
-import { CastingProject, NEW_APPLICATION_STATUS, checkApplication } from '@/lib/projects/types';
+import { CastingProject, NEW_APPLICATION_STATUS } from '@/lib/projects/types';
+import { applicationProblem, collectTapes, writeApplication } from '@/lib/projects/application-tapes';
 
 /** Đơn ứng tuyển dự án đi kèm hồ sơ (khi diễn viên vào form từ trang dự án). */
 const applicationSchema = z
@@ -17,7 +18,9 @@ const applicationSchema = z
     project_id: z.string().uuid(),
     role_id: z.string().min(1).max(64),
     // Tự thêm https:// khi thiếu
-    selftape_url: z.string().trim().max(500).optional().default('').transform(v => normalizeLink(v) ?? v)
+    selftape_url: z.string().trim().max(500).optional().default('').transform(v => normalizeLink(v) ?? v),
+    // Self-tape theo từng yêu cầu của vai
+    selftape_items: z.array(z.object({ request_id: z.string().min(1).max(64), url: z.string().trim().max(500) })).max(10).optional().default([])
   })
   .optional()
   .nullable();
@@ -103,12 +106,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let tapes: ReturnType<typeof collectTapes> = { items: [], urls: [] };
   if (application) {
     const { data: project } = await supabase.from('casting_projects').select('*').eq('id', application.project_id).maybeSingle();
     if (!project || project.status === 'draft') {
       return NextResponse.json({ error: 'Dự án ứng tuyển không còn tồn tại.' }, { status: 400 });
     }
-    const problem = checkApplication(project as CastingProject, application.role_id, application.selftape_url);
+    const role = (project as CastingProject).roles?.find(r => r.id === application.role_id);
+    tapes = collectTapes(role, application.selftape_items, [application.selftape_url]);
+    const problem = tapes.error || applicationProblem(project as CastingProject, application.role_id, tapes);
     if (problem) return NextResponse.json({ error: problem, step: 6 }, { status: 400 });
   }
 
@@ -132,11 +138,13 @@ export async function POST(req: NextRequest) {
   const emailSent = account === 'invited' || account === 'reset';
 
   if (application) {
-    const { error: appError } = await supabase.from('project_applications').insert({
+    const { error: appError } = await writeApplication(r => supabase.from('project_applications').insert(r), {
       project_id: application.project_id,
       role_id: application.role_id,
       talent_id: record.id,
-      selftape_url: application.selftape_url || null,
+      selftape_url: tapes.urls[0] || null,
+      selftape_urls: tapes.urls,
+      selftape_items: tapes.items,
       status: NEW_APPLICATION_STATUS
     });
     if (appError) {

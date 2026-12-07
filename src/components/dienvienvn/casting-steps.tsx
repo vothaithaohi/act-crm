@@ -1,7 +1,7 @@
 'use client';
 
 
-import { SelftapeRequestsInfo } from './selftape-requests';
+import { ExtraSelftapes, SelftapeRequestsInput } from './selftape-requests';
 import { LinkKind, normalizeLink } from '@/lib/dienvienvn/social-link';
 import type { SelftapeRequest } from '@/lib/projects/types';
 import { useTx } from './i18n';
@@ -630,31 +630,49 @@ export function StepMedia({ draft, update, errors, application }: StepProps) {
               `Video thử vai cho ${application.projectName}. Tải lên YouTube (không công khai) hoặc Google Drive rồi dán link. Tên kênh / tài khoản không nên chứa SĐT, email.`
             }
           />
-          {application.selftapeRequests && application.selftapeRequests.length > 0 && (
+          {application.selftapeRequests && application.selftapeRequests.length > 0 ? (
             <>
-              <SelftapeRequestsInfo requests={application.selftapeRequests} />
-              <p className="text-[13px] leading-[1.4] text-[var(--dv-text-secondary)]">
-                {tx('Dán link self-tape đầu tiên ở đây. Sau khi kích hoạt tài khoản, vào Tài khoản → Vai đã ứng tuyển → "Chỉnh sửa hồ sơ ứng tuyển" để gửi đủ từng self-tape theo yêu cầu.')}
-              </p>
+              <SelftapeRequestsInput
+                requests={application.selftapeRequests}
+                library={[]}
+                value={draft.selftape_items || []}
+                onChange={selftape_items => update({ selftape_items })}
+                idPrefix="selftape"
+                errors={Object.fromEntries(application.selftapeRequests.map(q => [q.id, errors[`selftape_${q.id}`]]).filter(([, v]) => v))}
+              />
+              <ExtraSelftapes defaultOpen={!!draft.selftape_url}>
+                <Field label="Link self-tape khác" htmlFor="selftape" error={errors.selftape_url} hint="Không bắt buộc">
+                  <TextInput
+                    id="selftape"
+                    type="url"
+                    inputMode="url"
+                    placeholder={tx("https://youtube.com/… hoặc https://drive.google.com/…")}
+                    value={draft.selftape_url}
+                    invalid={!!errors.selftape_url}
+                    onChange={e => update({ selftape_url: e.target.value })}
+                  />
+                </Field>
+              </ExtraSelftapes>
             </>
+          ) : (
+            <Field
+              label="Link self-tape"
+              required={application.selftapeRequired}
+              htmlFor="selftape"
+              error={errors.selftape_url}
+              hint={application.selftapeRequired ? undefined : 'Không bắt buộc, nhưng giúp tăng cơ hội được chọn.'}
+            >
+              <TextInput
+                id="selftape"
+                type="url"
+                inputMode="url"
+                placeholder={tx("https://youtube.com/… hoặc https://drive.google.com/…")}
+                value={draft.selftape_url}
+                invalid={!!errors.selftape_url}
+                onChange={e => update({ selftape_url: e.target.value })}
+              />
+            </Field>
           )}
-          <Field
-            label="Link self-tape"
-            required={application.selftapeRequired}
-            htmlFor="selftape"
-            error={errors.selftape_url}
-            hint={application.selftapeRequired ? undefined : 'Không bắt buộc, nhưng giúp tăng cơ hội được chọn.'}
-          >
-            <TextInput
-              id="selftape"
-              type="url"
-              inputMode="url"
-              placeholder={tx("https://youtube.com/… hoặc https://drive.google.com/…")}
-              value={draft.selftape_url}
-              invalid={!!errors.selftape_url}
-              onChange={e => update({ selftape_url: e.target.value })}
-            />
-          </Field>
         </>
       )}
       <Divider />

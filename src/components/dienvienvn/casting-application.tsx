@@ -259,7 +259,7 @@ export function CastingApplication({ mode = 'create' }: { mode?: 'create' | 'edi
 
   const allErrors = useMemo(() => {
     const map: Record<number, StepErrors> = {};
-    const ctx = { selftapeRequired: target ? target.project.selftape_required : null };
+    const ctx = { selftapeRequired: target ? target.project.selftape_required : null, selftapeRequests: target ? roleSelftapeRequests(target.role) : [] };
     CASTING_STEPS.forEach(s => (map[s.id] = validateStep(s.id, draft, ctx)));
     return map;
   }, [draft, target]);
@@ -403,7 +403,7 @@ export function CastingApplication({ mode = 'create' }: { mode?: 'create' | 'edi
           website: honeypot,
           referral_note: referralNote,
           application: target
-            ? { project_id: target.project.id, role_id: target.role.id, selftape_url: draft.selftape_url.trim() }
+            ? { project_id: target.project.id, role_id: target.role.id, selftape_url: draft.selftape_url.trim(), selftape_items: (draft.selftape_items || []).filter(i => i.url.trim()) }
             : null
         })
       });
@@ -423,7 +423,7 @@ export function CastingApplication({ mode = 'create' }: { mode?: 'create' | 'edi
       if (data.stored === 'local' && data.profile) {
         const list = readJSON<unknown[]>(LOCAL_SUBMISSIONS_KEY) || [];
         writeJSON(LOCAL_SUBMISSIONS_KEY, [data.profile, ...list]);
-        if (target && !checkLocalApplication(target.project.id, target.role.id, draft.selftape_url)) {
+        if (target && !checkLocalApplication(target.project.id, target.role.id, draft.selftape_url, draft.selftape_items || [])) {
           saveLocalApplication({
             project_id: target.project.id,
             role_id: target.role.id,

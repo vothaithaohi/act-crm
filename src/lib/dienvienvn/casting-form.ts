@@ -14,6 +14,7 @@ import {
   TalentProfile
 } from '@/lib/types/crm';
 import { ACT_ACADEMY_SCHOOL, OTHER_SCHOOL, findArtSchool } from './schools';
+import type { SelftapeItem, SelftapeRequest } from '@/lib/projects/types';
 
 /** Thời điểm ra mắt chính thức (soft launch): 11:00:00 trưa ngày 11/11/2026 theo giờ Việt Nam (GMT+7). */
 export const LAUNCH_AT_ISO = '2026-11-11T11:00:00+07:00';
@@ -199,6 +200,8 @@ export interface CastingDraft {
 
   /** Link self-tape khi ứng tuyển một dự án cụ thể. */
   selftape_url: string;
+  /** Self-tape theo từng yêu cầu của vai đang ứng tuyển. */
+  selftape_items?: SelftapeItem[];
 
   consent: boolean;
 
@@ -288,7 +291,11 @@ export function ageFromDob(dob: string): number | null {
 export type StepErrors = Record<string, string>;
 
 /** Kiểm tra các trường bắt buộc của từng bước. Trả về map field -> thông báo lỗi. */
-export function validateStep(step: number, d: CastingDraft, ctx: { selftapeRequired?: boolean | null } = {}): StepErrors {
+export function validateStep(
+  step: number,
+  d: CastingDraft,
+  ctx: { selftapeRequired?: boolean | null; selftapeRequests?: SelftapeRequest[] } = {}
+): StepErrors {
   const e: StepErrors = {};
   if (step === 1) {
     if (d.full_name.trim().length < 2) e.full_name = 'Vui lòng nhập họ và tên';
@@ -322,10 +329,24 @@ export function validateStep(step: number, d: CastingDraft, ctx: { selftapeRequi
   if (step === 6) {
     if (!d.headshot_url) e.headshot_url = 'Vui lòng tải lên ảnh chân dung';
     if (!d.fullbody_url) e.fullbody_url = 'Vui lòng tải lên ảnh toàn thân';
-    const tape = normalizeLink(d.selftape_url) ?? (d.selftape_url || '').trim();
-    if (ctx.selftapeRequired && !tape) e.selftape_url = 'Dự án này bắt buộc gửi link self-tape';
-    else if (ctx.selftapeRequired !== undefined && ctx.selftapeRequired !== null && tape && !/^https?:\/\/\S+\.\S+/i.test(tape)) {
-      e.selftape_url = 'Link self-tape cần bắt đầu bằng https://';
+    // Chỉ kiểm tra self-tape khi đang ứng tuyển một vai (ctx.selftapeRequired khác null)
+    if (ctx.selftapeRequired !== undefined && ctx.selftapeRequired !== null) {
+      const okUrl = (u: string) => /^https?:\/\/\S+\.\S+/i.test(u);
+      const tape = normalizeLink(d.selftape_url) ?? (d.selftape_url || '').trim();
+      const reqs = ctx.selftapeRequests || [];
+      let any = !!tape;
+      if (tape && !okUrl(tape)) e.selftape_url = 'Link self-tape cần bắt đầu bằng https://';
+      for (const q of reqs) {
+        const raw = (d.selftape_items || []).find(i => i.request_id === q.id)?.url || '';
+        const u = normalizeLink(raw) ?? raw.trim();
+        if (u) any = true;
+        if (u && !okUrl(u)) e[`selftape_${q.id}`] = 'Link self-tape cần bắt đầu bằng https://';
+        else if (q.required && !u) e[`selftape_${q.id}`] = 'Vai này bắt buộc gửi self-tape này';
+      }
+      if (ctx.selftapeRequired && !any) {
+        if (reqs.length) e[`selftape_${reqs[0].id}`] = 'Dự án này bắt buộc gửi link self-tape';
+        else e.selftape_url = 'Dự án này bắt buộc gửi link self-tape';
+      }
     }
   }
   if (step === 7) {

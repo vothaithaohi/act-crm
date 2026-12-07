@@ -217,13 +217,16 @@ export function SelftapeRequestsInput({
   library,
   value,
   onChange,
-  idPrefix
+  idPrefix,
+  errors
 }: {
   requests: SelftapeRequest[];
   library: SelfTape[];
   value: SelftapeItem[];
   onChange: (v: SelftapeItem[]) => void;
   idPrefix: string;
+  /** Lỗi theo từng yêu cầu (khoá = id yêu cầu) */
+  errors?: Record<string, string>;
 }) {
   const tx = useTx();
   const urlOf = (id: string) => value.find(v => v.request_id === id)?.url || '';
@@ -234,8 +237,9 @@ export function SelftapeRequestsInput({
       <p className="text-[13px] text-[var(--dv-text-secondary)]">{tx(`Đã có ${done}/${requests.length} self-tape`)}</p>
       {requests.map((q, i) => {
         const ok = isUrl(urlOf(q.id));
+        const err = !ok ? errors?.[q.id] : undefined;
         return (
-          <div key={q.id} className={`rounded-[16px] border bg-white p-4 transition-colors ${ok ? 'border-[#bfe5c9]' : 'border-[#e8e8ed]'}`}>
+          <div key={q.id} className={`rounded-[16px] border bg-white p-4 transition-colors ${ok ? 'border-[#bfe5c9]' : err ? 'border-[#b00020]' : 'border-[#e8e8ed]'}`}>
             <div className="flex items-center gap-3">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${ok ? 'bg-[#1d7a3a] text-white' : 'bg-[var(--dv-bg-alt)] text-[var(--dv-text)]'}`}
@@ -248,6 +252,7 @@ export function SelftapeRequestsInput({
               <BriefButton q={q} />
             </div>
             <TapeField id={`${idPrefix}-${q.id}`} label={tx(`Link self-tape: ${q.title}`)} value={urlOf(q.id)} onChange={v => setUrl(q.id, v)} library={library} />
+            {err && <p className="mt-1.5 text-[13px] text-[#b00020]">{tx(err)}</p>}
           </div>
         );
       })}

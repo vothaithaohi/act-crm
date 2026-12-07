@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, ExternalLink, Loader2, Plus, Trash2, Video } from 'lucide-react';
 import { toast } from 'sonner';
+import { missingSelftape } from '@/lib/projects/application-tapes';
 import { useCRM } from '@/lib/store/crm-context';
 import { createClient } from '@/lib/supabase/client';
 import { REVIEW_STATUS_DETAILS, getReviewStatus } from '@/lib/types/crm';
@@ -64,6 +65,7 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | ApplicationStatus>('all');
   const [nsxFilter, setNsxFilter] = useState<'all' | 'none' | ProducerDecision>('all');
+  const [tapeFilter, setTapeFilter] = useState<'all' | 'missing'>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<ApplicationStatus>('shortlisted');
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -80,7 +82,8 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
         (proposalFilter === 'all' || (proposalFilter === 'yes' ? inProposal(a) : !inProposal(a))) &&
         (roleFilter === 'all' || a.role_id === roleFilter) &&
         (statusFilter === 'all' || a.status === statusFilter) &&
-        (nsxFilter === 'all' || (nsxFilter === 'none' ? !a.producer_decision : a.producer_decision === nsxFilter))
+        (nsxFilter === 'all' || (nsxFilter === 'none' ? !a.producer_decision : a.producer_decision === nsxFilter)) &&
+        (tapeFilter === 'all' || missingSelftape(project, a))
     )
     .map(a => ({ a, t: talentById.get(a.talent_id) }))
     .filter(r => matchesQuery(r.t, query));
@@ -179,6 +182,10 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
             </option>
           ))}
           <option value="none">NSX chưa đánh dấu</option>
+        </select>
+        <select value={tapeFilter} onChange={e => setTapeFilter(e.target.value as typeof tapeFilter)} className="px-3 py-2 rounded-lg border bg-background text-xs outline-none" aria-label="Lọc theo self-tape">
+          <option value="all">Self-tape: tất cả</option>
+          <option value="missing">Thiếu self-tape bắt buộc ({applications.filter(a => a.project_id === project.id && missingSelftape(project, a)).length})</option>
         </select>
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="px-3 py-2 rounded-lg border bg-background text-xs outline-none">
           <option value="all">Mọi trạng thái</option>
@@ -352,10 +359,17 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
                             <Video className="w-3.5 h-3.5 shrink-0 text-brand-600" /> <span className="truncate">{labelOf(u, i)}</span>
                           </a>
                         ))}
-                        {missing.length > 0 && (
-                          <span title={missing.map(q => q.title).join(', ')} className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-semibold">
+                        {missing.length > 0 ? (
+                          <span title={missing.map(q => q.title).join(', ')} className="px-2 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[10px] font-semibold">
                             Thiếu {missing.length} self-tape
                           </span>
+                        ) : (
+                          project.selftape_required &&
+                          tapes.length === 0 && (
+                            <span title="Dự án bắt buộc gửi self-tape" className="px-2 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[10px] font-semibold">
+                              Thiếu self-tape
+                            </span>
+                          )
                         )}
                       </>
                     );

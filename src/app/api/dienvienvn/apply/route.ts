@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { getActor } from '@/lib/dienvienvn/actor-server';
 import { clientIp, isRateLimited } from '@/lib/dienvienvn/rate-limit';
 import { getServiceDb, MISCONFIGURED_MESSAGE } from '@/lib/projects/server';
-import { CastingProject, NEW_APPLICATION_STATUS, SelftapeItem, checkApplication, missingRequiredSelftape, roleSelftapeRequests, visibleRoles } from '@/lib/projects/types';
+import { CastingProject, NEW_APPLICATION_STATUS, checkApplication, missingRequiredSelftape, visibleRoles } from '@/lib/projects/types';
 import { selfTapeUrl } from '@/lib/dienvienvn/selftapes';
-import { normalizeLink } from '@/lib/dienvienvn/social-link';
+import { collectTapes, writeApplication } from '@/lib/projects/application-tapes';
 
 const schema = z.object({
   project_id: z.string().uuid(),
@@ -16,31 +16,6 @@ const schema = z.object({
   selftape_items: z.array(z.object({ request_id: z.string().min(1).max(64), url: z.string().trim().max(500) })).max(10).optional().default([]),
   note: z.string().trim().max(1000).optional().default('')
 });
-
-const isUrl = (u: string) => /^https?:\/\/\S+$/i.test(u);
-
-/** Self-tape theo yêu cầu của vai (bỏ yêu cầu không có / link trống) + các link khác; trả lỗi nếu link sai. */
-function collectTapes(role: CastingProject['roles'][number], items: SelftapeItem[], extra: string[]): { items: SelftapeItem[]; urls: string[]; error?: string } {
-  const ids = new Set(roleSelftapeRequests(role).map(q => q.id));
-  const clean = items.map(i => ({ request_id: i.request_id, url: normalizeLink(i.url) ?? (i.url || '').trim() })).filter(i => ids.has(i.request_id) && i.url);
-  extra = extra.map(u => normalizeLink(u) ?? (u || '').trim());
-  const bad = [...clean.map(i => i.url), ...extra].find(u => !isUrl(u));
-  if (bad) return { items: [], urls: [], error: 'Link self-tape không hợp lệ (cần bắt đầu bằng http:// hoặc https://).' };
-  const urls = Array.from(new Set([...clean.map(i => i.url), ...extra.map(u => u.trim()).filter(Boolean)]));
-  return { items: clean, urls };
-}
-
-/** Ghi đơn; chưa chạy migration selftape_items / selftape_updated_at thì bỏ các cột đó. */
-async function writeApplication(run: (row: Record<string, unknown>) => PromiseLike<{ error: { message: string; code?: string } | null }>, row: Record<string, unknown>) {
-  let r = await run(row);
-  for (const col of ['selftape_items', 'selftape_updated_at', 'selftape_urls']) {
-    if (r.error && new RegExp(col, 'i').test(r.error.message) && col in row) {
-      delete row[col];
-      r = await run(row);
-    }
-  }
-  return r;
-}
 
 // Diễn viên đã đăng nhập tự ứng tuyển một vai bằng hồ sơ của mình.
 export async function POST(req: NextRequest) {
