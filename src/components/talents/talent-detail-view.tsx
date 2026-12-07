@@ -13,6 +13,7 @@ import {
   EXTERNAL_PROGRAM_LABELS
 } from '@/lib/types/crm';
 import { SubmissionReviewPanel } from '@/components/talents/submission-review-panel';
+import { ActivationEmailButton } from '@/components/talents/activation-email-button';
 import { AiTalentPanel } from '@/components/talents/ai-talent';
 import { PublicVisibilityControl } from '@/components/talents/public-visibility';
 import { calculateAge, formatPhoneNumber } from '@/lib/utils';
@@ -195,6 +196,8 @@ export function TalentDetailView({ talent }: TalentDetailViewProps) {
               </button>
             )}
           </div>
+
+          {can('talents:write') && <ActivationEmailButton talentId={talent.id} email={talent.email} />}
 
           {can('talents:write') && (
             <Link

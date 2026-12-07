@@ -23,6 +23,7 @@ import { calculateAge } from '@/lib/utils';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { authedFetch } from '@/lib/supabase/authed-fetch';
+import { sendActivationEmail } from '@/lib/talents/activation-email';
 import { readViewAs, writeViewAs } from '@/lib/supabase/preview-lock';
 
 export const INITIAL_TEAM_MEMBERS: Profile[] = [
@@ -816,7 +817,14 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     const supabase = createClient();
     if (supabase) {
       try {
-        await supabase.from('talent_profiles').upsert(preparedTalent);
+        const { error } = await supabase.from('talent_profiles').upsert(preparedTalent);
+        if (error) throw error;
+        // Hồ sơ mới tạo trong CRM có email → gửi email kích hoạt tài khoản cho diễn viên
+        if (!exists && (preparedTalent.email || '').trim()) {
+          const r = await sendActivationEmail(preparedTalent.id);
+          if (r.ok) toast.success(r.message);
+          else toast.warning('Chưa gửi được email kích hoạt cho diễn viên', { description: `${r.message} Có thể gửi lại ở trang chi tiết hồ sơ.` });
+        }
       } catch (err) {
         console.error('Failed to sync talent to Supabase:', err);
       }
