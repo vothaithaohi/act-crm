@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { CrmPhotoField } from './crm-photo-field';
 import { 
   TalentProfile, 
   FilmRole, 
@@ -146,9 +147,9 @@ export function TalentMultiStepForm({ initialData, isEdit }: TalentMultiStepForm
       martial_arts: [],
       transportation: ['motorbike'],
       tattoos_piercings: ['none'],
-      headshot_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800',
-      fullbody_url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&q=80&w=800',
-      compcard_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
+      headshot_url: '',
+      fullbody_url: '',
+      compcard_url: ''
     };
   });
 
@@ -900,59 +901,9 @@ export function TalentMultiStepForm({ initialData, isEdit }: TalentMultiStepForm
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
-                  URL Ảnh Headshot (Chân dung góc thẳng)
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={formData.headshot_url || ''}
-                  onChange={(e) => setFormData(p => ({ ...p, headshot_url: e.target.value }))}
-                  className="w-full px-3 py-1.5 rounded-lg border bg-background text-xs outline-none focus:border-brand-500"
-                />
-                {formData.headshot_url && (
-                  <div className="mt-2 aspect-[3/4] rounded-lg overflow-hidden bg-muted border">
-                    <img src={formData.headshot_url} alt="Headshot" className="w-full h-full object-cover" />
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
-                  URL Ảnh Toàn Thân (Full body)
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={formData.fullbody_url || ''}
-                  onChange={(e) => setFormData(p => ({ ...p, fullbody_url: e.target.value }))}
-                  className="w-full px-3 py-1.5 rounded-lg border bg-background text-xs outline-none focus:border-brand-500"
-                />
-                {formData.fullbody_url && (
-                  <div className="mt-2 aspect-[3/4] rounded-lg overflow-hidden bg-muted border">
-                    <img src={formData.fullbody_url} alt="Fullbody" className="w-full h-full object-cover" />
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
-                  URL Ảnh Comp-Card / Góc nghiêng
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={formData.compcard_url || ''}
-                  onChange={(e) => setFormData(p => ({ ...p, compcard_url: e.target.value }))}
-                  className="w-full px-3 py-1.5 rounded-lg border bg-background text-xs outline-none focus:border-brand-500"
-                />
-                {formData.compcard_url && (
-                  <div className="mt-2 aspect-[3/4] rounded-lg overflow-hidden bg-muted border">
-                    <img src={formData.compcard_url} alt="Compcard" className="w-full h-full object-cover" />
-                  </div>
-                )}
-              </div>
+              <CrmPhotoField kind="headshot" label="Chân dung (góc thẳng)" value={formData.headshot_url || ''} onChange={url => setFormData(p => ({ ...p, headshot_url: url }))} />
+              <CrmPhotoField kind="fullbody" label="Toàn thân (Full body)" value={formData.fullbody_url || ''} onChange={url => setFormData(p => ({ ...p, fullbody_url: url }))} />
+              <CrmPhotoField kind="compcard" label="Comp-card / Góc nghiêng" value={formData.compcard_url || ''} onChange={url => setFormData(p => ({ ...p, compcard_url: url }))} />
             </div>
 
             {/* Social Links */}
