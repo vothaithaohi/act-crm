@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { matchesPerson } from '@/lib/person-search';
 import Link from 'next/link';
 import {
   Check,
@@ -103,7 +104,6 @@ export function SubmissionsReview() {
 
   const list = useMemo(() => {
     const q = normalize(query.trim());
-    const qDigits = query.replace(/\D/g, '');
     const filtered = submissions.filter(t => {
       if (tab !== 'all' && getReviewStatus(t) !== tab) return false;
       if (gender !== 'all' && t.gender !== gender) return false;
@@ -111,11 +111,7 @@ export function SubmissionsReview() {
         const schools = trainingSummary(t).map(s => (s.startsWith(ACT_ACADEMY_SCHOOL) ? ACT_ACADEMY_SCHOOL : s));
         if (school === 'none' ? schools.length > 0 : !schools.includes(school)) return false;
       }
-      if (q) {
-        const hay = normalize(`${t.full_name} ${t.email || ''} ${t.city || ''} ${trainingSummary(t).join(' ')}`);
-        const phoneHit = qDigits.length >= 3 && (t.phone || '').includes(qDigits);
-        if (!hay.includes(q) && !phoneHit) return false;
-      }
+      if (q && !matchesPerson(t, query, [t.city, ...trainingSummary(t)])) return false;
       return true;
     });
     return filtered.sort((a, b) =>

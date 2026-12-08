@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, ExternalLink, Loader2, Plus, Trash2, Video } from 'lucide-react';
 import { toast } from 'sonner';
 import { missingSelftape } from '@/lib/projects/application-tapes';
+import { matchesPerson } from '@/lib/person-search';
 import { useCRM } from '@/lib/store/crm-context';
 import { createClient } from '@/lib/supabase/client';
 import { REVIEW_STATUS_DETAILS, getReviewStatus } from '@/lib/types/crm';
@@ -145,7 +146,7 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
     const q = addQuery.trim().toLowerCase();
     if (q.length < 2) return [];
     return talents
-      .filter(t => (t.full_name || '').toLowerCase().includes(q) || (t.phone || '').includes(q.replace(/\D/g, '') || '§'))
+      .filter(t => matchesPerson(t, q))
       .slice(0, 8);
   }, [addQuery, talents]);
 
@@ -502,16 +503,4 @@ export function ProjectApplicants({ project, applications, onStatus, onBulkStatu
 }
 
 /** Bỏ dấu, chữ thường: "Đậu Thảo" → "dau thao". */
-const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
-/** Chỉ giữ số, +84 / 84 đầu số → 0. */
-const digits = (v: string) => v.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0');
-
-/** Tìm theo tên (không dấu cũng được), số điện thoại (bỏ khoảng trắng / dấu chấm), email. */
-function matchesQuery(t: { full_name?: string | null; phone?: string | null; email?: string | null } | undefined, query: string): boolean {
-  const q = fold(query);
-  if (!q) return true;
-  if (!t) return false;
-  if ([t.full_name, t.email].some(v => !!v && fold(v).includes(q))) return true;
-  const qd = digits(query);
-  return qd.length >= 3 && !!t.phone && digits(t.phone).includes(qd);
-}
+const matchesQuery = matchesPerson;

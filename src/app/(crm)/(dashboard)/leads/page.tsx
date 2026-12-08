@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Users, 
   Kanban, 
@@ -28,6 +28,11 @@ export default function LeadsPage() {
   const { leads } = useCRM();
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [searchFilter, setSearchFilter] = useState('');
+  // Mở từ ô Tìm kiếm nhanh: /leads?q=...
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q');
+    if (q) setSearchFilter(q);
+  }, []);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [leadToEdit, setLeadToEdit] = useState<Lead | null>(null);

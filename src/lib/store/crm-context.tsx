@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { authedFetch } from '@/lib/supabase/authed-fetch';
 import { sendActivationEmail } from '@/lib/talents/activation-email';
+import { matchesPerson } from '@/lib/person-search';
 import { readViewAs, writeViewAs } from '@/lib/supabase/preview-lock';
 
 export const INITIAL_TEAM_MEMBERS: Profile[] = [
@@ -286,11 +287,23 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     return profile.status === 'active' ? profile : null;
   }
 
+  /** Đọc hết bảng theo trang 1000 dòng (Supabase chỉ trả tối đa 1000 dòng mỗi lần). */
+  async function selectAll(supabase: NonNullable<ReturnType<typeof createClient>>, table: 'leads' | 'talent_profiles') {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rows: any[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from(table).select('*').order('created_at', { ascending: false }).order('id').range(from, from + 999);
+      if (error) return { data: null, error };
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) return { data: rows, error: null };
+    }
+  }
+
   /** Tải toàn bộ dữ liệu CRM từ Supabase (sau khi đã đăng nhập). */
   async function loadSupabaseData(supabase: NonNullable<ReturnType<typeof createClient>>) {
     const [leadsRes, talentsRes, profilesRes, logsRes] = await Promise.all([
-      supabase.from('leads').select('*').order('created_at', { ascending: false }),
-      supabase.from('talent_profiles').select('*').order('created_at', { ascending: false }),
+      selectAll(supabase, 'leads'),
+      selectAll(supabase, 'talent_profiles'),
       supabase.from('profiles').select('*').order('created_at', { ascending: true }),
       supabase.from('webhook_logs').select('*').order('created_at', { ascending: false })
     ]);
@@ -834,7 +847,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
   const refreshTalents = async () => {
     const supabase = createClient();
     if (supabase) {
-      const { data, error } = await supabase.from('talent_profiles').select('*').order('created_at', { ascending: false });
+      const { data, error } = await selectAll(supabase, 'talent_profiles');
       if (!error && data) {
         setTalents(sortByNewest(data as TalentProfile[]));
         setIsSupabaseConnected(true);
@@ -1110,13 +1123,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
       if (!filterCriteria.trainingSchools.some(s => schools.has(s))) return false;
     }
 
-    if (filterCriteria.searchQuery.trim()) {
-      const q = filterCriteria.searchQuery.toLowerCase();
-      const matchName = (talent.full_name || '').toLowerCase().includes(q);
-      const matchPhone = (talent.phone || '').toLowerCase().includes(q) || (talent.phone || '').includes(q.replace(/\D/g, '') || '\u0000');
-      const matchEmail = (talent.email || '').toLowerCase().includes(q);
-      if (!matchName && !matchPhone && !matchEmail) return false;
-    }
+    if (filterCriteria.searchQuery.trim() && !matchesPerson(talent, filterCriteria.searchQuery)) return false;
 
     if (filterCriteria.gender !== 'all') {
       if (talent.gender !== filterCriteria.gender) return false;

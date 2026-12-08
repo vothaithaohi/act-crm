@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { matchesPerson } from '@/lib/person-search';
 import { 
   Phone, 
   Sparkles, 
@@ -100,11 +101,7 @@ export function LeadKanban({ onEditLead, onSelectLead, searchFilter, sourceFilte
   // Filter leads
   const filteredLeads = leads.filter(l => {
     if (searchFilter) {
-      const q = searchFilter.toLowerCase();
-      const matchName = l.full_name.toLowerCase().includes(q);
-      const matchPhone = (l.phone || '').toLowerCase().includes(q);
-      const matchCourse = (l.course_interest || '').toLowerCase().includes(q);
-      if (!matchName && !matchPhone && !matchCourse) return false;
+      if (!matchesPerson(l, searchFilter, [l.course_interest])) return false;
     }
     if (sourceFilter !== 'all') {
       if (l.source !== sourceFilter) return false;

@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ImpersonateMenu } from '@/components/admin/impersonation';
 import { BrevoSyncMenu } from '@/components/admin/brevo-sync';
 import { 
-  Search, 
   Sparkles, 
   UserPlus, 
   ShieldCheck, 
@@ -17,6 +16,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCRM } from '@/lib/store/crm-context';
+import { GlobalSearch } from './global-search';
 import { ROLE_DETAILS, USER_ROLES } from '@/lib/types/crm';
 
 interface TopbarProps {
@@ -53,14 +53,7 @@ export function Topbar({ onOpenNewLead }: TopbarProps) {
     <header className="h-16 border-b bg-card/80 backdrop-blur sticky top-0 z-20 flex items-center justify-between px-6">
       {/* Search Bar */}
       <div className="flex items-center gap-4 flex-1 max-w-md">
-        <div className="relative w-full">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Tìm kiếm nhanh học viên, diễn viên, số điện thoại..."
-            className="w-full bg-muted/60 hover:bg-muted text-sm rounded-lg pl-9 pr-4 py-2 border border-transparent focus:border-brand-500 focus:bg-background outline-none transition-all"
-          />
-        </div>
+        <GlobalSearch />
       </div>
 
       {/* Right Actions */}
