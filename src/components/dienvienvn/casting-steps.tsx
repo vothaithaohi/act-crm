@@ -1,6 +1,7 @@
 'use client';
 
 
+import { emailTypoFix } from '@/lib/talents/duplicates';
 import { ExtraSelftapes, SelftapeRequestsInput } from './selftape-requests';
 import { LinkKind, normalizeLink } from '@/lib/dienvienvn/social-link';
 import type { SelftapeRequest } from '@/lib/projects/types';
@@ -35,6 +36,7 @@ import {
   ageFromDob,
   newId,
   isValidEmail,
+  emailTypoMessage,
   phoneTooLong,
   phoneProblem
 } from '@/lib/dienvienvn/casting-form';
@@ -92,6 +94,8 @@ const Divider = () => <div className="h-px bg-[#e8e8ed]" />;
 export function StepPersonal({ draft, update, errors, emailLocked, namePlaceholder = 'Võ Thái Thảo' }: StepProps) {
   const tx = useTx();
   const [emailTouched, setEmailTouched] = useState(false);
+  // Email gõ sai đuôi (gmail.con, gmai.com…): gợi ý sửa — chỉ khi nộp mới (sửa hồ sơ thì email đăng nhập bị khoá)
+  const emailFix = !emailLocked ? emailTypoFix(draft.email) : null;
   const age = ageFromDob(draft.dob);
   const today = new Date().toISOString().slice(0, 10);
   return (
@@ -178,7 +182,11 @@ export function StepPersonal({ draft, update, errors, emailLocked, namePlacehold
           label="Email"
           required
           htmlFor="email"
-          error={errors.email || (emailTouched && draft.email.trim() && !isValidEmail(draft.email) ? 'Email không đúng định dạng (VD: ten@gmail.com)' : undefined)}
+          error={
+            errors.email ||
+            (emailTouched && emailFix ? emailTypoMessage(emailFix) : undefined) ||
+            (emailTouched && draft.email.trim() && !isValidEmail(draft.email) ? 'Email không đúng định dạng (VD: ten@gmail.com)' : undefined)
+          }
           hint={emailLocked ? 'Email đăng nhập — không thể thay đổi.' : 'Đội ngũ casting sẽ liên hệ qua email này.'}
         >
           <TextInput
@@ -189,10 +197,15 @@ export function StepPersonal({ draft, update, errors, emailLocked, namePlacehold
             autoComplete="email"
             placeholder={tx("ban@email.com")}
             value={draft.email}
-            invalid={!!errors.email || (emailTouched && !!draft.email.trim() && !isValidEmail(draft.email))}
+            invalid={!!errors.email || (emailTouched && (!!emailFix || (!!draft.email.trim() && !isValidEmail(draft.email))))}
             onBlur={() => setEmailTouched(true)}
             maxLength={160} onChange={e => update({ email: e.target.value })}
           />
+          {emailFix && (
+            <button type="button" onClick={() => update({ email: emailFix })} className="mt-2 text-[14px] font-semibold text-[var(--dv-link,#0066cc)] underline underline-offset-2">
+              {tx(`Sửa thành ${emailFix}`)}
+            </button>
+          )}
         </Field>
       </div>
 

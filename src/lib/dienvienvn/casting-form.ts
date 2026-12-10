@@ -15,6 +15,7 @@ import {
 } from '@/lib/types/crm';
 import { ACT_ACADEMY_SCHOOL, OTHER_SCHOOL, findArtSchool } from './schools';
 import type { SelftapeItem, SelftapeRequest } from '@/lib/projects/types';
+import { emailTypoFix } from '@/lib/talents/duplicates';
 
 /** Thời điểm ra mắt chính thức (soft launch): 11:00:00 trưa ngày 11/11/2026 theo giờ Việt Nam (GMT+7). */
 export const LAUNCH_AT_ISO = '2026-11-11T11:00:00+07:00';
@@ -279,6 +280,9 @@ export function phoneProblem(phone: string): string | null {
   return 'Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài ghi + và mã quốc gia (VD: +61 412 345 678)';
 }
 
+/** Lời nhắc email gõ sai đuôi (dịch được: mẫu {0} trong en.json). */
+export const emailTypoMessage = (fix: string) => `Email có vẻ bị gõ sai. Có phải bạn muốn nhập ${fix}?`;
+
 export function isValidEmail(email: string): boolean {
   const v = email.trim();
   const [local, domain, ...rest] = v.split('@');
@@ -311,7 +315,8 @@ export type StepErrors = Record<string, string>;
 export function validateStep(
   step: number,
   d: CastingDraft,
-  ctx: { selftapeRequired?: boolean | null; selftapeRequests?: SelftapeRequest[] } = {}
+  /** checkEmailTypo: hồ sơ mới — báo email gõ sai đuôi (gmail.con, gmai.com…). Sửa hồ sơ thì email là email đăng nhập, không báo. */
+  ctx: { selftapeRequired?: boolean | null; selftapeRequests?: SelftapeRequest[]; checkEmailTypo?: boolean } = {}
 ): StepErrors {
   const e: StepErrors = {};
   if (step === 1) {
@@ -325,6 +330,7 @@ export function validateStep(
     const phoneError = phoneProblem(d.phone);
     if (phoneError) e.phone = phoneError;
     if (!d.email.trim()) e.email = 'Vui lòng nhập email';
+    else if (ctx.checkEmailTypo && emailTypoFix(d.email)) e.email = emailTypoMessage(emailTypoFix(d.email)!);
     else if (!isValidEmail(d.email)) e.email = 'Email không hợp lệ';
     if (!d.city.trim()) e.city = 'Vui lòng chọn tỉnh / thành phố';
     const age = ageFromDob(d.dob);

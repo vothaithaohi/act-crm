@@ -259,10 +259,10 @@ export function CastingApplication({ mode = 'create' }: { mode?: 'create' | 'edi
 
   const allErrors = useMemo(() => {
     const map: Record<number, StepErrors> = {};
-    const ctx = { selftapeRequired: target ? target.project.selftape_required : null, selftapeRequests: target ? roleSelftapeRequests(target.role) : [] };
+    const ctx = { selftapeRequired: target ? target.project.selftape_required : null, selftapeRequests: target ? roleSelftapeRequests(target.role) : [], checkEmailTypo: !editing };
     CASTING_STEPS.forEach(s => (map[s.id] = validateStep(s.id, draft, ctx)));
     return map;
-  }, [draft, target]);
+  }, [draft, target, editing]);
 
   const stepValid = (id: number) => Object.keys(allErrors[id] || {}).length === 0;
   const visibleErrors = showErrorsFor.includes(step) ? allErrors[step] : {};

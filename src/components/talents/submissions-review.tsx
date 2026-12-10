@@ -152,6 +152,12 @@ export function SubmissionsReview() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <AiTalentButton onCreated={() => refreshTalents()} />
+          <Link
+            href="/talents/duplicates"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border bg-card hover:bg-muted text-xs font-semibold transition-colors"
+          >
+            <span>Hồ sơ trùng</span>
+          </Link>
           <button
             onClick={handleRefresh}
             className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border bg-card hover:bg-muted text-xs font-semibold transition-colors"

@@ -7,7 +7,7 @@ import { castingDraftSchema, describeDraftIssue } from '@/lib/dienvienvn/draft-s
 import { CASTING_STEPS, CastingDraft, draftToTalentProfile, validateStep } from '@/lib/dienvienvn/casting-form';
 import { clientIp, isRateLimited } from '@/lib/dienvienvn/rate-limit';
 import { getServiceDb, MISCONFIGURED_MESSAGE } from '@/lib/projects/server';
-import { findTalentByEmail, sendAccountEmail, writeTalent } from '@/lib/dienvienvn/actor-server';
+import { findDuplicateTalent, findTalentByEmail, maskEmail, sendAccountEmail, writeTalent } from '@/lib/dienvienvn/actor-server';
 import { TalentProfile } from '@/lib/types/crm';
 import { CastingProject, NEW_APPLICATION_STATUS } from '@/lib/projects/types';
 import { applicationProblem, collectTapes, writeApplication } from '@/lib/projects/application-tapes';
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
 
   for (const step of CASTING_STEPS) {
-    const errors = validateStep(step.id, draft);
+    const errors = validateStep(step.id, draft, { checkEmailTypo: true });
     const firstError = Object.values(errors)[0];
     if (firstError) {
       return NextResponse.json({ error: `Bước ${step.id} (${step.title}): ${firstError}`, step: step.id }, { status: 400 });
@@ -101,6 +101,22 @@ export async function POST(req: NextRequest) {
         error: 'Email này đã có hồ sơ trên DienVienVN. Vui lòng đăng nhập để chỉnh sửa hồ sơ hoặc ứng tuyển dự án.',
         step: 1,
         emailExists: true
+      },
+      { status: 409 }
+    );
+  }
+  // Cùng số điện thoại + tên gần giống (hoặc email cũ gõ sai đuôi): đã có hồ sơ, không tạo thêm hồ sơ trùng.
+  // Cùng số mà khác tên (anh chị em dùng số phụ huynh) vẫn nộp được.
+  const dup = await findDuplicateTalent(supabase, { full_name: draft.full_name, phone: draft.phone, email: draft.email });
+  if (dup) {
+    const masked = dup.email ? maskEmail(dup.email) : '';
+    return NextResponse.json(
+      {
+        error: masked
+          ? `Bạn đã có hồ sơ trên DienVienVN với email ${masked}. Vui lòng đăng nhập bằng email đó để cập nhật hồ sơ hoặc ứng tuyển. Nếu email cũ bị nhập sai, vui lòng liên hệ đội ngũ DienVienVN để được hỗ trợ.`
+          : 'Bạn đã có hồ sơ trên DienVienVN. Vui lòng liên hệ đội ngũ DienVienVN để được hỗ trợ cập nhật hồ sơ.',
+        step: 1,
+        emailExists: !!masked
       },
       { status: 409 }
     );

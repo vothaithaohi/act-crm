@@ -1,3 +1,4 @@
+import { findExistingDuplicate } from '@/lib/talents/duplicates';
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { TalentProfile } from '@/lib/types/crm';
@@ -95,6 +96,26 @@ export async function findTalentByEmail(db: SupabaseClient, email: string): Prom
     .order('created_at', { ascending: false })
     .limit(5);
   return ((data as TalentProfile[]) || []).find(t => (t.email || '').trim().toLowerCase() === clean) || null;
+}
+
+/** Che bớt email (VD ng***@gmail.com) để diễn viên nhận ra email đã dùng mà không lộ toàn bộ. */
+export function maskEmail(email: string): string {
+  const [local, domain] = email.trim().split('@');
+  if (!domain) return '';
+  return `${local.slice(0, Math.min(2, local.length))}***@${domain}`;
+}
+
+/** Hồ sơ đã có của cùng một người: cùng số điện thoại + tên gần giống, hoặc cùng email (kể cả email gõ sai đuôi). */
+export async function findDuplicateTalent(db: SupabaseClient, d: { full_name: string; phone: string; email: string }): Promise<TalentProfile | null> {
+  const digits = d.phone.replace(/\D/g, '');
+  const queries = [];
+  // Lọc thô theo 3 số cuối (SĐT cũ có thể lưu kèm dấu cách), so chính xác ở bước sau
+  if (digits.length >= 9) queries.push(db.from('talent_profiles').select('*').ilike('phone', `%${digits.slice(-3)}%`).limit(500));
+  // Cùng phần trước @ (bắt cả email cũ gõ sai đuôi, VD ten@gmail.con)
+  const local = d.email.trim().toLowerCase().split('@')[0];
+  if (local) queries.push(db.from('talent_profiles').select('*').ilike('email', `${local.replace(/[\\%_]/g, m => `\\${m}`)}@%`).limit(50));
+  const rows = (await Promise.all(queries)).flatMap(r => (r.data || []) as TalentProfile[]);
+  return findExistingDuplicate({ id: '', full_name: d.full_name, phone: d.phone, email: d.email }, rows);
 }
 
 export type AccountEmailResult = 'invited' | 'reset' | 'exists' | 'failed';

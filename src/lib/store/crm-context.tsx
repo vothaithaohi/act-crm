@@ -308,7 +308,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
       supabase.from('webhook_logs').select('*').order('created_at', { ascending: false })
     ]);
     if (!leadsRes.error) setLeads((leadsRes.data || []).map(l => ({ ...l, status: normalizeLeadStatus(l.status) })) as Lead[]);
-    if (!talentsRes.error) setTalents(sortByNewest((talentsRes.data || []) as TalentProfile[]));
+    if (!talentsRes.error) setTalents(sortByNewest(((talentsRes.data || []) as TalentProfile[]).filter(t => !t.merged_into)));
     if (!profilesRes.error && profilesRes.data && profilesRes.data.length > 0) setTeamMembers(profilesRes.data as Profile[]);
     if (!logsRes.error) setWebhookLogs((logsRes.data || []) as WebhookLog[]);
     setIsSupabaseConnected(!leadsRes.error && !talentsRes.error);
@@ -849,7 +849,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       const { data, error } = await selectAll(supabase, 'talent_profiles');
       if (!error && data) {
-        setTalents(sortByNewest(data as TalentProfile[]));
+        setTalents(sortByNewest((data as TalentProfile[]).filter(t => !t.merged_into)));
         setIsSupabaseConnected(true);
         return;
       }

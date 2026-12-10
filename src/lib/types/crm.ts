@@ -322,6 +322,8 @@ export interface TalentProfile {
   submission_source?: TalentSubmissionSource | null;
   review_status?: TalentReviewStatus | null;
   review_notes?: string | null;
+  /** Hồ sơ trùng đã gộp vào hồ sơ này (ẩn khỏi CRM) */
+  merged_into?: string | null;
   submitted_at?: string | null;
   /** Nguồn giới thiệu: mã từ link ?ref= (người giới thiệu đầu tiên, nhớ 30 ngày), ô tự khai, utm quảng cáo. */
   referral_code?: string | null;

@@ -1747,5 +1747,9 @@
  "Số nước ngoài cần bắt đầu bằng + và mã quốc gia (VD: +61 412 345 678)": "Non-Vietnamese numbers must start with + and the country code (e.g. +61 412 345 678)",
  "Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài cần bắt đầu bằng + và mã quốc gia": "Vietnamese numbers have 10 digits starting with 0. Non-Vietnamese numbers must start with + and the country code",
  "Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài ghi + và mã quốc gia (VD: +61 412 345 678)": "Vietnamese numbers have 10 digits starting with 0. For other countries, add + and the country code (e.g. +61 412 345 678)",
- "Số Việt Nam (0912 345 678) hoặc số nước ngoài có mã quốc gia (+61 412 345 678)": "Vietnamese number (0912 345 678) or an international number with country code (+61 412 345 678)"
+ "Số Việt Nam (0912 345 678) hoặc số nước ngoài có mã quốc gia (+61 412 345 678)": "Vietnamese number (0912 345 678) or an international number with country code (+61 412 345 678)",
+ "Email có vẻ bị gõ sai. Có phải bạn muốn nhập {0}?": "This email looks mistyped. Did you mean {0}?",
+ "Sửa thành {0}": "Change to {0}",
+ "Bạn đã có hồ sơ trên DienVienVN với email {0}. Vui lòng đăng nhập bằng email đó để cập nhật hồ sơ hoặc ứng tuyển. Nếu email cũ bị nhập sai, vui lòng liên hệ đội ngũ DienVienVN để được hỗ trợ.": "You already have a DienVienVN profile with the email {0}. Please log in with that email to update your profile or apply. If that email was entered incorrectly, please contact the DienVienVN team for help.",
+ "Bạn đã có hồ sơ trên DienVienVN. Vui lòng liên hệ đội ngũ DienVienVN để được hỗ trợ cập nhật hồ sơ.": "You already have a DienVienVN profile. Please contact the DienVienVN team for help updating your profile."
 }

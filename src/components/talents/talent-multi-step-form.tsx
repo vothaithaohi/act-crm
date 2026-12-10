@@ -18,6 +18,7 @@ import {
   EXTERNAL_PROGRAM_LABELS
 } from '@/lib/types/crm';
 import { useCRM } from '@/lib/store/crm-context';
+import { emailTypoFix, findExistingDuplicate } from '@/lib/talents/duplicates';
 import { calculateAge } from '@/lib/utils';
 import { PIERCING_OPTIONS } from '@/lib/dienvienvn/casting-form';
 import { 
@@ -86,7 +87,7 @@ const STEPS = [
 
 export function TalentMultiStepForm({ initialData, isEdit }: TalentMultiStepFormProps) {
   const router = useRouter();
-  const { saveTalent } = useCRM();
+  const { saveTalent, talents } = useCRM();
 
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -176,14 +177,33 @@ export function TalentMultiStepForm({ initialData, isEdit }: TalentMultiStepForm
       return;
     }
 
-    saveTalent(formData);
+    let data = formData;
+    // Email gõ sai đuôi (gmail.con, gmai.com…) → hỏi sửa trước khi lưu
+    const fix = emailTypoFix(data.email || '');
+    if (fix && window.confirm(`Email "${data.email}" có vẻ bị gõ sai. Sửa thành ${fix}?`)) {
+      data = { ...data, email: fix };
+      setFormData(data);
+    }
+    // Hồ sơ mới trùng hồ sơ đã có (cùng email, hoặc cùng SĐT + tên gần giống) → hỏi lại để tránh tạo trùng
+    if (!isEdit) {
+      const dup = findExistingDuplicate(data, talents);
+      if (
+        dup &&
+        !window.confirm(
+          `Đã có hồ sơ ${dup.full_name}${dup.phone ? ` (${dup.phone})` : ''}${dup.email ? `, ${dup.email}` : ''} trùng với hồ sơ này. Vẫn tạo hồ sơ mới?\n\nBấm Huỷ để quay lại, có thể mở hồ sơ cũ để cập nhật thay vì tạo mới.`
+        )
+      )
+        return;
+    }
+
+    saveTalent(data);
     confetti({
       particleCount: 100,
       spread: 70,
       origin: { y: 0.6 }
     });
 
-    router.push(`/talents/${formData.id}`);
+    router.push(`/talents/${data.id}`);
   };
 
   // Helper to add a film role
