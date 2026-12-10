@@ -8,7 +8,7 @@ import { ACT_LEVEL_DETAILS, ACTCourseLevel, Lead } from '@/lib/types/crm';
 import { formatPhoneNumber } from '@/lib/utils';
 
 const LEVELS: ACTCourseLevel[] = ['ACT1', 'ACT2', 'ACT3', 'ACT4', 'SSC'];
-const PAGE = 50;
+const PAGE_SIZES = [20, 50, 100, 0]; // 0 = tất cả
 const GENERATED = /^(Học viên cũ ACT|Lớp đã học:|Mục đích học:)/;
 
 const classCodes = (l: Lead) => (l.academic_profile?.enrollments || []).map(e => e.class_code);
@@ -21,6 +21,7 @@ export function OldStudentsTable({ search, onSelectLead }: { search: string; onS
   const [level, setLevel] = useState<'all' | ACTCourseLevel>('all');
   const [klass, setKlass] = useState('all');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(50);
 
   const students = useMemo(() => leads.filter(isOldStudent).sort((a, b) => a.full_name.localeCompare(b.full_name, 'vi')), [leads]);
   const allClasses = useMemo(
@@ -33,9 +34,10 @@ export function OldStudentsTable({ search, onSelectLead }: { search: string; onS
       (level === 'all' || (l.academic_profile?.enrollments || []).some(e => e.level === level)) &&
       (klass === 'all' || classCodes(l).includes(klass))
   );
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const size = perPage || rows.length || 1;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
   const cur = Math.min(page, pages);
-  const shown = rows.slice((cur - 1) * PAGE, cur * PAGE);
+  const shown = rows.slice((cur - 1) * size, cur * size);
   const sel = 'text-xs font-medium px-3 py-1.5 rounded-lg border bg-background outline-none cursor-pointer';
 
   return (
@@ -113,11 +115,21 @@ export function OldStudentsTable({ search, onSelectLead }: { search: string; onS
         </div>
       </div>
 
-      {pages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-xs">
-          <button disabled={cur <= 1} onClick={() => setPage(cur - 1)} className="px-3 py-1.5 rounded-lg border disabled:opacity-40">Trước</button>
-          <span>Trang {cur}/{pages}</span>
-          <button disabled={cur >= pages} onClick={() => setPage(cur + 1)} className="px-3 py-1.5 rounded-lg border disabled:opacity-40">Sau</button>
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <span className="text-muted-foreground">Hiển thị</span>
+          <select value={perPage} onChange={e => { setPerPage(Number(e.target.value)); setPage(1); }} className={sel}>
+            {PAGE_SIZES.map(n => (
+              <option key={n} value={n}>{n ? `${n} / trang` : 'Tất cả'}</option>
+            ))}
+          </select>
+          {pages > 1 && (
+            <>
+              <button disabled={cur <= 1} onClick={() => setPage(cur - 1)} className="px-3 py-1.5 rounded-lg border disabled:opacity-40">Trước</button>
+              <span>Trang {cur}/{pages}</span>
+              <button disabled={cur >= pages} onClick={() => setPage(cur + 1)} className="px-3 py-1.5 rounded-lg border disabled:opacity-40">Sau</button>
+            </>
+          )}
         </div>
       )}
     </div>
