@@ -13,11 +13,11 @@ export function ImportStudentsDialog({ onClose }: { onClose: () => void }) {
   const [check, setCheck] = useState<{ toInsert: number; duplicates: number } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const post = async (dryRun: boolean) => {
+  const post = async (students: StudentImportResult['students'], dryRun: boolean) => {
     const res = await authedFetch('/api/admin/leads/import', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ students: parsed?.students || [], dryRun })
+      body: JSON.stringify({ students, dryRun })
     });
     return res.json().catch(() => ({ error: 'Lỗi máy chủ.' }));
   };
@@ -31,7 +31,7 @@ export function ImportStudentsDialog({ onClose }: { onClose: () => void }) {
     setParsed(r);
     if (r.error || !r.students.length) return;
     setBusy(true);
-    const j = await post(true);
+    const j = await post(r.students, true);
     setBusy(false);
     if (j.mode === 'demo') setCheck({ toInsert: r.students.length, duplicates: 0 });
     else if (j.ok) setCheck({ toInsert: j.toInsert, duplicates: j.duplicates });
@@ -41,7 +41,7 @@ export function ImportStudentsDialog({ onClose }: { onClose: () => void }) {
   const run = async () => {
     if (!parsed || !check?.toInsert) return;
     setBusy(true);
-    const j = await post(false);
+    const j = await post(parsed.students, false);
     setBusy(false);
     if (j.mode === 'demo') return toast.info('Bản demo không lưu dữ liệu.');
     if (!j.ok) return toast.error(j.error || 'Nhập không thành công.');
