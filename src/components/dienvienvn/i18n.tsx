@@ -1,14 +1,49 @@
 'use client';
 
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Dict, LANG_COOKIE, Lang, makeTranslator, switchLangPath } from '@/lib/dienvienvn/i18n/core';
 
 // Ngôn ngữ trang (vi / en) + hàm dịch. Ngoài DienVienVN (CRM) không có provider → luôn tiếng Việt.
-const LangContext = createContext<{ lang: Lang; tr: (s: string) => string }>({ lang: 'vi', tr: s => s });
+type Ctx = { lang: Lang; tr: (s: string) => string; addDict: (d: Dict) => void };
+const LangContext = createContext<Ctx>({ lang: 'vi', tr: s => s, addDict: () => {} });
 
 export function LangProvider({ lang, dict, children }: { lang: Lang; dict: Dict | null; children: React.ReactNode }) {
-  const value = useMemo(() => ({ lang, tr: makeTranslator(lang === 'en' ? dict : null) }), [lang, dict]);
+  // Bản dịch nội dung người dùng nhập (mô tả dự án / vai), nạp thêm khi xem trang tiếng Anh
+  const [extra, setExtra] = useState<Dict>({});
+  const addDict = useCallback((d: Dict) => {
+    const add: Dict = {};
+    for (const [k, v] of Object.entries(d)) {
+      add[k] = v;
+      add[k.trim()] = v;
+    }
+    if (Object.keys(add).length) setExtra(prev => ({ ...prev, ...add }));
+  }, []);
+  const value = useMemo(
+    () => ({ lang, addDict, tr: makeTranslator(lang === 'en' && dict ? (Object.keys(extra).length ? { ...extra, ...dict } : dict) : null) }),
+    [lang, dict, extra, addDict]
+  );
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
+}
+
+/** Trang tiếng Anh: nạp bản dịch mô tả dự án / mô tả vai của các dự án đang hiển thị (AI dịch, lưu lại dùng chung). */
+export function useProjectTranslations(ids: string[]) {
+  const { lang, addDict } = useContext(LangContext);
+  const key = ids.filter(id => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 60).join(',');
+  useEffect(() => {
+    if (lang !== 'en' || !key) return;
+    let alive = true;
+    fetch('/api/dienvienvn/projects/translations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: key.split(',') })
+    })
+      .then(r => r.json())
+      .then(j => alive && j?.translations && addDict(j.translations))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [lang, key, addDict]);
 }
 
 export const useLang = () => useContext(LangContext).lang;

@@ -22,10 +22,12 @@ import { LeadDetailModal } from '@/components/leads/lead-detail-modal';
 import { Lead } from '@/lib/types/crm';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { AIReportModal } from '@/components/ai/ai-report-modal';
-import { Bot, DollarSign, TrendingUp } from 'lucide-react';
+import { Bot, DollarSign, TrendingUp, FileUp } from 'lucide-react';
+import { ImportStudentsDialog } from '@/components/leads/import-students-dialog';
 
 export default function LeadsPage() {
-  const { leads } = useCRM();
+  const { leads, realRole, viewAsRole } = useCRM();
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [searchFilter, setSearchFilter] = useState('');
   // Mở từ ô Tìm kiếm nhanh: /leads?q=...
@@ -135,6 +137,16 @@ export default function LeadsPage() {
               <span>Bảng Dữ Liệu</span>
             </button>
           </div>
+
+          {realRole === 'super_admin' && !viewAsRole && (
+            <button
+              onClick={() => setIsImportOpen(true)}
+              className="flex items-center gap-2 bg-card hover:bg-muted border text-foreground text-xs font-semibold px-4 py-2 rounded-lg shadow-xs"
+            >
+              <FileUp className="w-4 h-4" />
+              <span>Nhập từ file</span>
+            </button>
+          )}
 
           <button
             onClick={handleCreateNew}
@@ -253,6 +265,8 @@ export default function LeadsPage() {
       />
 
       {/* Claude AI Report Modal */}
+      {isImportOpen && <ImportStudentsDialog onClose={() => setIsImportOpen(false)} />}
+
       <AIReportModal
         isOpen={isAiReportOpen}
         onClose={() => setIsAiReportOpen(false)}

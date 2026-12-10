@@ -1,7 +1,7 @@
 'use client';
 
 
-import { useTx } from './i18n';
+import { useProjectTranslations, useTx } from './i18n';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Banknote, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Link2, Loader2, MapPin, MonitorPlay, SlidersHorizontal, UserRound, X } from 'lucide-react';
@@ -34,7 +34,7 @@ function RoleDescription({ text }: { text: string }) {
   return (
     <div className="relative z-10 mt-2 w-fit max-w-full">
       <p ref={ref} className={`pointer-events-none whitespace-pre-line text-[15px] leading-[1.5] text-[var(--dv-text-secondary)] ${open ? '' : 'line-clamp-2'}`}>
-        {text}
+        {tx(text)}
       </p>
       {(long || open) && (
         <button
@@ -136,6 +136,7 @@ export function CastingCalls() {
       .then(list => setProjects(list.filter(p => !isDeadlinePassed(p.deadline))))
       .catch(() => setProjects([]));
   }, []);
+  useProjectTranslations((projects || []).map(p => p.id));
 
   const calls = useMemo<Call[]>(
     () =>

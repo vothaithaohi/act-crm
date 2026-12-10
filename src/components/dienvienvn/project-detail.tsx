@@ -1,7 +1,7 @@
 'use client';
 
 
-import { useTx } from './i18n';
+import { useProjectTranslations, useTx } from './i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Loader2, Send, Share2, Video, X } from 'lucide-react';
@@ -90,6 +90,7 @@ export function ProjectDetail({ projectId, roleParam }: { projectId: string; rol
         setProject(null);
       });
   }, [projectId]);
+  useProjectTranslations(project ? [project.id] : []);
 
   // Link vai (/du-an/ten-du-an/ten-vai): cuộn tới vai đó
   const focusRole = project && roleParam ? findRoleBySlug(project.roles, roleParam) : null;
