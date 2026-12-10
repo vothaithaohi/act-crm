@@ -44,7 +44,7 @@ export function LeadTable({ onEditLead, onSelectLead, searchFilter, sourceFilter
   const { leads, updateLeadStatus, deleteLead, convertToTalent, can } = useCRM();
   const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 15;
+  const [perPage, setPerPage] = useState(20); // 0 = tất cả
 
   // Filter
   const filteredLeads = leads.filter(l => {
@@ -59,8 +59,10 @@ export function LeadTable({ onEditLead, onSelectLead, searchFilter, sourceFilter
     return true;
   });
 
+  const pageSize = perPage || filteredLeads.length || 1;
   const totalPages = Math.ceil(filteredLeads.length / pageSize) || 1;
-  const paginatedLeads = filteredLeads.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const page = Math.min(currentPage, totalPages);
+  const paginatedLeads = filteredLeads.slice((page - 1) * pageSize, page * pageSize);
 
   const handleConvert = (leadId: string) => {
     try {
@@ -267,23 +269,36 @@ export function LeadTable({ onEditLead, onSelectLead, searchFilter, sourceFilter
             Hiển thị <span className="font-semibold text-foreground">{paginatedLeads.length}</span> / <span className="font-semibold text-foreground">{filteredLeads.length}</span> học viên
           </div>
           <div className="flex items-center gap-2">
+            <select
+              value={perPage}
+              onChange={e => { setPerPage(Number(e.target.value)); setCurrentPage(1); }}
+              className="text-xs font-medium px-2 py-1.5 rounded border bg-background text-foreground outline-none cursor-pointer"
+            >
+              {[20, 50, 100, 0].map(n => (
+                <option key={n} value={n}>{n ? `${n} / trang` : 'Tất cả'}</option>
+              ))}
+            </select>
+            {totalPages > 1 && (
+            <>
             <button
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage(p => p - 1)}
+              disabled={page <= 1}
+              onClick={() => setCurrentPage(page - 1)}
               className="p-1.5 rounded border bg-background hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <span className="font-medium text-foreground">
-              Trang {currentPage} / {totalPages}
+              Trang {page} / {totalPages}
             </span>
             <button
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage(p => p + 1)}
+              disabled={page >= totalPages}
+              onClick={() => setCurrentPage(page + 1)}
               className="p-1.5 rounded border bg-background hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
+            </>
+            )}
           </div>
         </div>
       </div>
