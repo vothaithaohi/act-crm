@@ -1743,5 +1743,9 @@
  "ứng viên ·": "candidates ·",
  "… Xem thêm": "… See more",
  "Link self-tape khác": "Other self-tape link",
- "Vai này bắt buộc gửi self-tape này": "This self-tape is required for this role"
+ "Vai này bắt buộc gửi self-tape này": "This self-tape is required for this role",
+ "Số nước ngoài cần bắt đầu bằng + và mã quốc gia (VD: +61 412 345 678)": "Non-Vietnamese numbers must start with + and the country code (e.g. +61 412 345 678)",
+ "Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài cần bắt đầu bằng + và mã quốc gia": "Vietnamese numbers have 10 digits starting with 0. Non-Vietnamese numbers must start with + and the country code",
+ "Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài ghi + và mã quốc gia (VD: +61 412 345 678)": "Vietnamese numbers have 10 digits starting with 0. For other countries, add + and the country code (e.g. +61 412 345 678)",
+ "Số Việt Nam (0912 345 678) hoặc số nước ngoài có mã quốc gia (+61 412 345 678)": "Vietnamese number (0912 345 678) or an international number with country code (+61 412 345 678)"
 }

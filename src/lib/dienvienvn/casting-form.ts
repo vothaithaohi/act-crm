@@ -253,14 +253,30 @@ export function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** Số Việt Nam → 0xxxxxxxxx (bỏ +84 / 84); số nước ngoài (+ hoặc 00 + mã quốc gia) → +<số>. */
 export function normalizePhone(phone: string): string {
-  let digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('84') && digits.length === 11) digits = `0${digits.slice(2)}`;
+  const t = phone.trim();
+  let digits = t.replace(/\D/g, '');
+  if (digits.startsWith('84') && digits.length === 11) return `0${digits.slice(2)}`;
+  if (t.startsWith('+')) return `+${digits}`;
+  if (t.startsWith('00') && digits.length > 10) return `+${digits.slice(2)}`;
   return digits;
 }
 
-export function isValidVnPhone(phone: string): boolean {
-  return /^0\d{9}$/.test(normalizePhone(phone));
+/** Số Việt Nam (10 số, bắt đầu bằng 0) hoặc số quốc tế (+ mã quốc gia, 8–15 chữ số). */
+export function isValidPhone(phone: string): boolean {
+  const n = normalizePhone(phone);
+  return /^0\d{9}$/.test(n) || /^\+[1-9]\d{7,14}$/.test(n);
+}
+
+/** Câu báo lỗi số điện thoại (null = hợp lệ). */
+export function phoneProblem(phone: string): string | null {
+  if (!phone.trim()) return 'Vui lòng nhập số điện thoại';
+  if (isValidPhone(phone)) return null;
+  const n = normalizePhone(phone);
+  if (!n.startsWith('+') && !n.startsWith('0')) return 'Số nước ngoài cần bắt đầu bằng + và mã quốc gia (VD: +61 412 345 678)';
+  if (!n.startsWith('+') && n.length > 10) return 'Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài cần bắt đầu bằng + và mã quốc gia';
+  return 'Số Việt Nam gồm 10 số, bắt đầu bằng 0. Số nước ngoài ghi + và mã quốc gia (VD: +61 412 345 678)';
 }
 
 export function isValidEmail(email: string): boolean {
@@ -272,9 +288,10 @@ export function isValidEmail(email: string): boolean {
   return /^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(domain);
 }
 
-/** Cảnh báo ngay khi đang gõ: SĐT nhập dư số (quá 10 số). */
+/** Cảnh báo ngay khi đang gõ: số Việt Nam nhập dư số (quá 10 số). */
 export function phoneTooLong(phone: string): boolean {
-  return normalizePhone(phone).length > 10;
+  const n = normalizePhone(phone);
+  return !n.startsWith('+') && n.length > 10;
 }
 
 export function ageFromDob(dob: string): number | null {
@@ -305,8 +322,8 @@ export function validateStep(
       const age = ageFromDob(d.dob);
       if (age === null || age < 3 || age > 90) e.dob = 'Ngày sinh không hợp lệ';
     }
-    if (!d.phone.trim()) e.phone = 'Vui lòng nhập số điện thoại';
-    else if (!isValidVnPhone(d.phone)) e.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0';
+    const phoneError = phoneProblem(d.phone);
+    if (phoneError) e.phone = phoneError;
     if (!d.email.trim()) e.email = 'Vui lòng nhập email';
     else if (!isValidEmail(d.email)) e.email = 'Email không hợp lệ';
     if (!d.city.trim()) e.city = 'Vui lòng chọn tỉnh / thành phố';

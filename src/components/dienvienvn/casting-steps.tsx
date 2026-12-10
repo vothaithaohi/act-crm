@@ -35,7 +35,8 @@ import {
   ageFromDob,
   newId,
   isValidEmail,
-  phoneTooLong
+  phoneTooLong,
+  phoneProblem
 } from '@/lib/dienvienvn/casting-form';
 import { ACT_ACADEMY_SCHOOL, ART_SCHOOLS, OTHER_SCHOOL, SCHOOL_REGION_LABELS, SchoolRegion } from '@/lib/dienvienvn/schools';
 import { ABROAD, ALL_PROVINCES, VN_CITIES, VN_PROVINCES, provinceLabel } from '@/lib/dienvienvn/provinces';
@@ -159,7 +160,8 @@ export function StepPersonal({ draft, update, errors, emailLocked, namePlacehold
           label="Số điện thoại di động"
           required
           htmlFor="phone"
-          error={errors.phone || (phoneTooLong(draft.phone) ? 'Số điện thoại bị dư số — chỉ gồm 10 số, bắt đầu bằng 0' : undefined)}
+          error={errors.phone || (phoneTooLong(draft.phone) ? phoneProblem(draft.phone) || undefined : undefined)}
+          hint="Số Việt Nam (0912 345 678) hoặc số nước ngoài có mã quốc gia (+61 412 345 678)"
         >
           <TextInput
             id="phone"
