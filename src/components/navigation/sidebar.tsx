@@ -24,6 +24,7 @@ import {
   Newspaper, Share2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { pipelineLeads } from '@/lib/leads/old-students';
 import { useCRM } from '@/lib/store/crm-context';
 
 export function Sidebar() {
@@ -42,7 +43,7 @@ export function Sidebar() {
       title: 'Quản trị Tuyển sinh',
       href: '/leads',
       icon: Users,
-      badge: leads.length,
+      badge: pipelineLeads(leads).length,
       visible: can('leads:read')
     },
     {

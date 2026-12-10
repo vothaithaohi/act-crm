@@ -7,7 +7,8 @@ import { parseCsv } from '@/lib/guests/import-csv';
 import { foldText } from '@/lib/person-search';
 import type { ACTCourseEnrollment, ACTCourseLevel, AcademicProfile, EnrollmentStatus } from '@/lib/types/crm';
 
-export const OLD_STUDENT_TAG = 'Học viên cũ ACT';
+export { OLD_STUDENT_CAMPAIGN as OLD_STUDENT_TAG } from './old-students';
+import { OLD_STUDENT_CAMPAIGN as OLD_STUDENT_TAG } from './old-students';
 
 export interface StudentImportRow {
   full_name: string;

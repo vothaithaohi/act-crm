@@ -166,13 +166,13 @@ export function LeadDialog({ isOpen, onClose, leadToEdit }: LeadDialogProps) {
                 onChange={(e) => setStatus(e.target.value as LeadStatus)}
                 className="w-full px-3.5 py-2 rounded-lg border bg-background focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all font-medium"
               >
-                <option value="intake">1. Tiếp nhận ban đầu (Intake)</option>
-                <option value="qualified">2. Đạt tiêu chuẩn (Qualified)</option>
-                <option value="contacted">3. Đã liên hệ (Contacted)</option>
-                <option value="considering">4. Đang cân nhắc (Considering)</option>
-                <option value="trial_in_person">5. Học thử / Audition (Trial)</option>
-                <option value="follow_up_later">6. Chăm sóc lại sau (Follow up)</option>
-                <option value="converted">7. Đã nhập học (Converted)</option>
+                <option value="intake">1. Tiếp nhận ban đầu</option>
+                <option value="qualified">2. Đạt tiêu chuẩn</option>
+                <option value="contacted">3. Đã liên hệ</option>
+                <option value="considering">4. Đang cân nhắc</option>
+                <option value="trial_in_person">5. Học thử / Audition</option>
+                <option value="follow_up_later">6. Chăm sóc lại sau</option>
+                <option value="converted">7. Đã nhập học</option>
               </select>
             </div>
           </div>

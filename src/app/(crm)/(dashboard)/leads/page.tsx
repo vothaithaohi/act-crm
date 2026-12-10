@@ -24,16 +24,24 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { AIReportModal } from '@/components/ai/ai-report-modal';
 import { Bot, DollarSign, TrendingUp, FileUp } from 'lucide-react';
 import { ImportStudentsDialog } from '@/components/leads/import-students-dialog';
+import { OldStudentsTable } from '@/components/leads/old-students-table';
+import { pipelineLeads } from '@/lib/leads/old-students';
 
 export default function LeadsPage() {
-  const { leads, realRole, viewAsRole } = useCRM();
+  const { leads: allLeads, realRole, viewAsRole } = useCRM();
+  // Phễu tuyển sinh và Học viên cũ ACT (nhập từ file) xem riêng, số liệu chỉ tính lead tuyển sinh
+  const leads = pipelineLeads(allLeads);
+  const oldCount = allLeads.length - leads.length;
+  const [group, setGroup] = useState<'pipeline' | 'old'>('pipeline');
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [searchFilter, setSearchFilter] = useState('');
   // Mở từ ô Tìm kiếm nhanh: /leads?q=...
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q');
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get('q');
     if (q) setSearchFilter(q);
+    if (sp.get('nhom') === 'hv-cu') setGroup('old');
   }, []);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -113,6 +121,7 @@ export default function LeadsPage() {
           </div>
 
           {/* Switch View Mode */}
+          {group === 'pipeline' && (
           <div className="flex items-center bg-muted p-1 rounded-lg border">
             <button
               onClick={() => setViewMode('kanban')}
@@ -137,6 +146,7 @@ export default function LeadsPage() {
               <span>Bảng Dữ Liệu</span>
             </button>
           </div>
+          )}
 
           {realRole === 'super_admin' && !viewAsRole && (
             <button
@@ -158,7 +168,24 @@ export default function LeadsPage() {
         </div>
       </div>
 
+      {/* Lead tuyển sinh | Học viên cũ ACT */}
+      <div className="inline-flex items-center bg-muted p-1 rounded-lg border">
+          <button
+            onClick={() => setGroup('pipeline')}
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${group === 'pipeline' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Lead tuyển sinh ({leads.length})
+          </button>
+          <button
+            onClick={() => setGroup('old')}
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${group === 'old' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Học viên cũ ACT ({oldCount})
+          </button>
+      </div>
+
       {/* KPI Stats Summary Cards */}
+      {group === 'pipeline' && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="p-4 bg-card rounded-xl border shadow-xs flex items-center justify-between">
           <div>
@@ -192,7 +219,7 @@ export default function LeadsPage() {
 
         <div className="p-4 bg-card rounded-xl border shadow-xs flex items-center justify-between">
           <div>
-            <div className="text-xs text-muted-foreground font-medium">Đã Nhập Học (Converted)</div>
+            <div className="text-xs text-muted-foreground font-medium">Đã Nhập Học</div>
             <div className="text-2xl font-bold text-rose-600 mt-0.5">{convertedLeads}</div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center">
@@ -200,6 +227,7 @@ export default function LeadsPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Filter and Search Bar */}
       <div className="p-4 bg-card rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
@@ -207,13 +235,14 @@ export default function LeadsPage() {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Tìm theo họ tên, số điện thoại, khóa học..."
+            placeholder={group === 'old' ? 'Tìm tên, SĐT, mã lớp (ACT2-38B), ghi chú...' : 'Tìm theo họ tên, số điện thoại, khóa học, ghi chú...'}
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
             className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border bg-background focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all"
           />
         </div>
 
+        {group === 'pipeline' && (
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Filter className="w-3.5 h-3.5" />
@@ -231,10 +260,13 @@ export default function LeadsPage() {
             <option value="referral">Giới thiệu</option>
           </select>
         </div>
+        )}
       </div>
 
       {/* Main Content: Kanban or Table */}
-      {viewMode === 'kanban' ? (
+      {group === 'old' ? (
+        <OldStudentsTable search={searchFilter} onSelectLead={handleSelectLead} />
+      ) : viewMode === 'kanban' ? (
         <LeadKanban
           onEditLead={handleEditLead}
           onSelectLead={handleSelectLead}

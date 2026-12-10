@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { matchesPerson } from '@/lib/person-search';
+import { isOldStudent, leadSearchExtra } from '@/lib/leads/old-students';
 import { 
   Phone, 
   Sparkles, 
@@ -30,13 +31,13 @@ interface LeadTableProps {
 }
 
 const STATUS_LABELS: Record<LeadStatus, { label: string; badge: string }> = {
-  intake: { label: '1. Tiếp nhận ban đầu (Intake)', badge: 'bg-blue-100 text-blue-700' },
-  qualified: { label: '2. Đạt tiêu chuẩn (Qualified)', badge: 'bg-emerald-100 text-emerald-700' },
-  contacted: { label: '3. Đã liên hệ (Contacted)', badge: 'bg-indigo-100 text-indigo-700' },
-  considering: { label: '4. Đang cân nhắc (Considering)', badge: 'bg-amber-100 text-amber-700' },
-  trial_in_person: { label: '5. Học thử / Audition (Trial)', badge: 'bg-purple-100 text-purple-700' },
-  follow_up_later: { label: '6. Chăm sóc lại sau (Follow up)', badge: 'bg-slate-100 text-slate-700' },
-  converted: { label: '7. Đã nhập học (Converted)', badge: 'bg-rose-100 text-rose-700' },
+  intake: { label: '1. Tiếp nhận ban đầu', badge: 'bg-blue-100 text-blue-700' },
+  qualified: { label: '2. Đạt tiêu chuẩn', badge: 'bg-emerald-100 text-emerald-700' },
+  contacted: { label: '3. Đã liên hệ', badge: 'bg-indigo-100 text-indigo-700' },
+  considering: { label: '4. Đang cân nhắc', badge: 'bg-amber-100 text-amber-700' },
+  trial_in_person: { label: '5. Học thử / Audition', badge: 'bg-purple-100 text-purple-700' },
+  follow_up_later: { label: '6. Chăm sóc lại sau', badge: 'bg-slate-100 text-slate-700' },
+  converted: { label: '7. Đã nhập học', badge: 'bg-rose-100 text-rose-700' },
 };
 
 export function LeadTable({ onEditLead, onSelectLead, searchFilter, sourceFilter }: LeadTableProps) {
@@ -47,8 +48,10 @@ export function LeadTable({ onEditLead, onSelectLead, searchFilter, sourceFilter
 
   // Filter
   const filteredLeads = leads.filter(l => {
+    // Học viên cũ ACT xem ở mục riêng, không nằm trong phễu tuyển sinh
+    if (isOldStudent(l)) return false;
     if (searchFilter) {
-      if (!matchesPerson(l, searchFilter, [l.course_interest])) return false;
+      if (!matchesPerson(l, searchFilter, leadSearchExtra(l))) return false;
     }
     if (sourceFilter !== 'all') {
       if (l.source !== sourceFilter) return false;

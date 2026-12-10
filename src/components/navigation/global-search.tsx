@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, Sparkles, UserRound, X } from 'lucide-react';
 import { useCRM } from '@/lib/store/crm-context';
+import { isOldStudent, leadSearchExtra } from '@/lib/leads/old-students';
 import { matchesPerson } from '@/lib/person-search';
 import { talentPath } from '@/lib/talent-path';
 import { formatPhoneNumber } from '@/lib/utils';
@@ -36,10 +37,16 @@ export function GlobalSearch() {
     }
     if (can('leads:read')) {
       leads
-        .filter(l => matchesPerson(l, q))
+        .filter(l => matchesPerson(l, q, leadSearchExtra(l)))
         .slice(0, LIMIT)
         .forEach(l =>
-          out.push({ key: `l${l.id}`, kind: 'lead', name: l.full_name, sub: [formatPhoneNumber(l.phone || ''), l.email].filter(Boolean).join(' · '), href: `/leads?q=${encodeURIComponent(l.phone || l.email || l.full_name)}` })
+          out.push({
+            key: `l${l.id}`,
+            kind: 'lead',
+            name: l.full_name,
+            sub: [isOldStudent(l) ? 'Học viên cũ ACT' : '', formatPhoneNumber(l.phone || ''), l.email].filter(Boolean).join(' · '),
+            href: `/leads?${isOldStudent(l) ? 'nhom=hv-cu&' : ''}q=${encodeURIComponent(l.phone || l.email || l.full_name)}`
+          })
         );
     }
     return out;

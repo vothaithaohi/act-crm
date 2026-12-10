@@ -1,3 +1,4 @@
+import { pipelineLeads } from '@/lib/leads/old-students';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import Anthropic from '@anthropic-ai/sdk';
@@ -37,7 +38,8 @@ export async function POST(req: NextRequest) {
         ]);
 
         if (leadsRes.data && leadsRes.data.length > 0) {
-          leads = leadsRes.data;
+          // Học viên cũ ACT (nhập từ file) không phải lead tuyển sinh
+          leads = pipelineLeads(leadsRes.data);
         }
         if (talentsRes.data && talentsRes.data.length > 0) {
           talents = talentsRes.data;

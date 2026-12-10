@@ -14,6 +14,7 @@ import { useGuests } from '@/lib/guests/use-guests';
 import { authedFetch } from '@/lib/supabase/authed-fetch';
 import { createClient } from '@/lib/supabase/client';
 import { ReferralWidget } from '@/components/dashboard/referral-widget';
+import { pipelineLeads } from '@/lib/leads/old-students';
 
 const DAY = 86400000;
 const withinDays = (iso: string | undefined | null, days: number) => !!iso && Date.now() - Date.parse(iso) <= days * DAY;
@@ -100,7 +101,7 @@ function usePendingApprovals(enabled: boolean) {
 
 /* ---------- Từng phần theo vai trò ---------- */
 function LeadsList({ limit = 6 }: { limit?: number }) {
-  const { leads } = useCRM();
+  const leads = pipelineLeads(useCRM().leads);
   const list = [...leads].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, limit);
   return (
     <Panel title="Lead mới nhất" href="/leads">
@@ -156,7 +157,7 @@ function TodoBlock() {
 }
 
 function StatsBlock({ showLeads }: { showLeads: boolean }) {
-  const { leads } = useCRM();
+  const leads = pipelineLeads(useCRM().leads);
   const { talents, applications, open, newApps, roles } = useCastingData();
   const approved = talents.filter(t => getReviewStatus(t) === 'approved').length;
   return (
@@ -267,7 +268,7 @@ function CastingSections({ showLeads, todo = true }: { showLeads: boolean; todo?
 }
 
 function SalesSections() {
-  const { leads } = useCRM();
+  const leads = pipelineLeads(useCRM().leads);
   const intake = leads.filter(l => l.status === 'intake').length;
   const callBack = leads.filter(l => l.status === 'follow_up_later').length;
   const month = leads.filter(l => thisMonth(l.created_at));
@@ -301,7 +302,8 @@ function SalesSections() {
 }
 
 function MarketingSections() {
-  const { leads, talents } = useCRM();
+  const { leads: allLeads, talents } = useCRM();
+  const leads = pipelineLeads(allLeads);
   const { guests, invitations } = useGuests();
   const weekLeads = leads.filter(l => withinDays(l.created_at, 7)).length;
   const prevWeek = leads.filter(l => withinDays(l.created_at, 14) && !withinDays(l.created_at, 7)).length;
@@ -396,7 +398,8 @@ function DeveloperSections() {
 
 /* ---------- Báo cáo AI ---------- */
 function AiBlock() {
-  const { leads, talents } = useCRM();
+  const { leads: allLeads, talents } = useCRM();
+  const leads = pipelineLeads(allLeads);
   const [isAiReportOpen, setIsAiReportOpen] = useState(false);
   const [aiReportType, setAiReportType] = useState<'ads_optimization' | 'finance'>('ads_optimization');
   return (

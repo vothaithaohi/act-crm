@@ -47,6 +47,7 @@ import { useCRM } from '@/lib/store/crm-context';
 import { formatDate, formatPhoneNumber } from '@/lib/utils';
 import confetti from 'canvas-confetti';
 import { useRouter } from 'next/navigation';
+import { isOldStudent } from '@/lib/leads/old-students';
 
 interface LeadDetailModalProps {
   lead: Lead | null;
@@ -722,7 +723,7 @@ export function LeadDetailModal({ lead, isOpen, onClose }: LeadDetailModalProps)
                   </label>
                   <div className="flex items-center gap-2 px-3 py-2 rounded-lg border bg-muted/40 font-semibold">
                     {renderSourceIcon(lead.source)}
-                    <span className="capitalize">{lead.source.replace('_', ' ')}</span>
+                    <span className={isOldStudent(lead) ? '' : 'capitalize'}>{isOldStudent(lead) ? 'Học viên cũ ACT' : lead.source.replace('_', ' ')}</span>
                   </div>
                 </div>
 

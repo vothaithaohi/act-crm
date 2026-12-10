@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { matchesPerson } from '@/lib/person-search';
+import { isOldStudent, leadSearchExtra } from '@/lib/leads/old-students';
 import { 
   Phone, 
   Sparkles, 
@@ -37,7 +38,7 @@ interface LeadKanbanProps {
 const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: string; badgeColor: string; desc: string }[] = [
   { 
     id: 'intake', 
-    label: '1. Tiếp nhận ban đầu (Intake)',
+    label: '1. Tiếp nhận ban đầu',
     shortLabel: 'Tiếp nhận',
     color: 'border-t-blue-500 bg-blue-50/20 dark:bg-blue-950/10',
     badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
@@ -45,7 +46,7 @@ const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: strin
   },
   { 
     id: 'qualified', 
-    label: '2. Đạt tiêu chuẩn (Qualified)',
+    label: '2. Đạt tiêu chuẩn',
     shortLabel: 'Tiềm năng',
     color: 'border-t-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/10',
     badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
@@ -53,7 +54,7 @@ const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: strin
   },
   { 
     id: 'contacted', 
-    label: '3. Đã liên hệ (Contacted)',
+    label: '3. Đã liên hệ',
     shortLabel: 'Đã liên hệ',
     color: 'border-t-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/10',
     badgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
@@ -61,7 +62,7 @@ const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: strin
   },
   { 
     id: 'considering', 
-    label: '4. Đang cân nhắc (Considering)',
+    label: '4. Đang cân nhắc',
     shortLabel: 'Đang cân nhắc',
     color: 'border-t-amber-500 bg-amber-50/20 dark:bg-amber-950/10',
     badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
@@ -69,7 +70,7 @@ const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: strin
   },
   { 
     id: 'trial_in_person', 
-    label: '5. Học thử / Audition (Trial)',
+    label: '5. Học thử / Audition',
     shortLabel: 'Học thử / Test',
     color: 'border-t-purple-500 bg-purple-50/20 dark:bg-purple-950/10',
     badgeColor: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
@@ -77,7 +78,7 @@ const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: strin
   },
   { 
     id: 'follow_up_later', 
-    label: '6. Chăm sóc lại sau (Follow up)',
+    label: '6. Chăm sóc lại sau',
     shortLabel: 'Chăm sóc sau',
     color: 'border-t-slate-400 bg-slate-50/30 dark:bg-slate-900/10',
     badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -85,7 +86,7 @@ const COLUMNS: { id: LeadStatus; label: string; shortLabel: string; color: strin
   },
   { 
     id: 'converted', 
-    label: '7. Đã nhập học (Converted)',
+    label: '7. Đã nhập học',
     shortLabel: 'Đã nhập học',
     color: 'border-t-rose-500 bg-rose-50/20 dark:bg-rose-950/10',
     badgeColor: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
@@ -100,8 +101,10 @@ export function LeadKanban({ onEditLead, onSelectLead, searchFilter, sourceFilte
 
   // Filter leads
   const filteredLeads = leads.filter(l => {
+    // Học viên cũ ACT xem ở mục riêng, không nằm trong phễu tuyển sinh
+    if (isOldStudent(l)) return false;
     if (searchFilter) {
-      if (!matchesPerson(l, searchFilter, [l.course_interest])) return false;
+      if (!matchesPerson(l, searchFilter, leadSearchExtra(l))) return false;
     }
     if (sourceFilter !== 'all') {
       if (l.source !== sourceFilter) return false;
@@ -265,7 +268,7 @@ export function LeadKanban({ onEditLead, onSelectLead, searchFilter, sourceFilte
                           </div>
                         )}
 
-                        {lead.tuition_fee && Number(lead.tuition_fee) > 0 && (
+                        {Number(lead.tuition_fee) > 0 && (
                           <div className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200/50">
                             <DollarSign className="w-3 h-3 text-emerald-600" />
                             <span>{new Intl.NumberFormat('vi-VN').format(Number(lead.tuition_fee))} ₫</span>
