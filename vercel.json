@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/cron/brevo-ages", "schedule": "7 17 * * *" }]
+}

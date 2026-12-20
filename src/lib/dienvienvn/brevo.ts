@@ -179,7 +179,8 @@ export async function brevoProcessStatus(ids: number[]): Promise<{ id: number; s
 /* ---------------- Danh sách riêng theo dự án: "Ứng tuyển DV-10 – Dragon Back (HCM)" ---------------- */
 
 const PROJECT_FOLDER = 'DienVienVN · Ứng tuyển theo dự án';
-let folderPromise: Promise<number | null> | null = null;
+const FILTER_FOLDER = 'DienVienVN · Danh sách lọc từ CRM';
+const folderPromises = new Map<string, Promise<number | null>>();
 const projectLists = new Map<string, number>();
 
 const parse = <T,>(text: string): T | null => {
@@ -190,23 +191,44 @@ const parse = <T,>(text: string): T | null => {
   }
 };
 
-/** Thư mục chứa các danh sách dự án (tạo nếu chưa có). */
-function projectFolder(): Promise<number | null> {
-  folderPromise ||= (async () => {
+/** Thư mục danh sách trên Brevo theo tên (tạo nếu chưa có). */
+function brevoFolder(folderName: string): Promise<number | null> {
+  const cached = folderPromises.get(folderName);
+  if (cached) return cached;
+  const p = (async () => {
     for (let offset = 0; offset < 500; offset += 50) {
       const r = await call(`/contacts/folders?limit=50&offset=${offset}`, null, 'GET');
       const j = parse<{ folders?: { id: number; name: string }[] }>(r.text);
-      const hit = j?.folders?.find(f => f.name === PROJECT_FOLDER);
+      const hit = j?.folders?.find(f => f.name === folderName);
       if (hit) return hit.id;
       if (!j?.folders || j.folders.length < 50) break;
     }
-    const c = await call('/contacts/folders', { name: PROJECT_FOLDER });
+    const c = await call('/contacts/folders', { name: folderName });
     return parse<{ id?: number }>(c.text)?.id || null;
   })().then(id => {
-    if (!id) folderPromise = null;
+    if (!id) folderPromises.delete(folderName);
     return id;
   });
-  return folderPromise;
+  folderPromises.set(folderName, p);
+  return p;
+}
+const projectFolder = () => brevoFolder(PROJECT_FOLDER);
+
+/** Danh sách Brevo cho 1 bộ lọc trong CRM (VD "Diễn viên 18–25 tuổi (20/12/2026)"): trùng tên thì dùng lại, chưa có thì tạo. */
+export async function ensureFilterList(name: string): Promise<{ id: number | null; error?: string }> {
+  if (!brevoReady()) return { id: null, error: 'Chưa cấu hình BREVO_API_KEY trên Vercel.' };
+  for (let offset = 0; offset < 5000; offset += 50) {
+    const r = await call(`/contacts/lists?limit=50&offset=${offset}`, null, 'GET');
+    const j = parse<{ lists?: { id: number; name: string }[] }>(r.text);
+    const hit = j?.lists?.find(l => l.name === name);
+    if (hit) return { id: hit.id };
+    if (!j?.lists || j.lists.length < 50) break;
+  }
+  const folderId = await brevoFolder(FILTER_FOLDER);
+  if (!folderId) return { id: null, error: 'Chưa tạo được thư mục danh sách trên Brevo.' };
+  const c = await call('/contacts/lists', { name, folderId });
+  const id = parse<{ id?: number }>(c.text)?.id || null;
+  return id ? { id } : { id: null, error: `Brevo báo lỗi (${c.status}): ${c.text.slice(0, 160)}` };
 }
 
 export const projectListName = (code: string, title: string) => `Ứng tuyển ${code} – ${title}`.slice(0, 150);
@@ -245,4 +267,22 @@ export async function importProjectList(listIdValue: number, emails: string[]): 
   const r = await call('/contacts/import', { jsonBody: rows.map(email => ({ email })), listIds: [listIdValue], updateExistingContacts: true, emptyContactsAttributes: false });
   if (!r.ok) return { ok: false, error: `Brevo báo lỗi (${r.status}): ${r.text.slice(0, 160)}` };
   return { ok: true, processId: Number(parse<{ processId?: number }>(r.text)?.processId) || undefined };
+}
+
+/** Đưa liên hệ (email + tên) vào 1 danh sách; liên hệ chưa có trên Brevo được tạo kèm tên để chào theo tên khi gửi mail. */
+export async function importListContacts(listIdValue: number, contacts: { email: string; name?: string | null }[]): Promise<{ ok: boolean; error?: string }> {
+  const seen = new Set<string>();
+  const rows = contacts
+    .map(c => ({ email: (c.email || '').trim().toLowerCase(), name: (c.name || '').trim() }))
+    .filter(c => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) && !seen.has(c.email) && !!seen.add(c.email));
+  for (let i = 0; i < rows.length; i += 1000) {
+    const r = await call('/contacts/import', {
+      jsonBody: rows.slice(i, i + 1000).map(c => ({ email: c.email, ...(c.name ? { attributes: { FIRSTNAME: c.name } } : {}) })),
+      listIds: [listIdValue],
+      updateExistingContacts: true,
+      emptyContactsAttributes: false
+    });
+    if (!r.ok) return { ok: false, error: `Brevo báo lỗi (${r.status}): ${r.text.slice(0, 160)}` };
+  }
+  return { ok: true };
 }

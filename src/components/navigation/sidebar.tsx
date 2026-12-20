@@ -21,7 +21,8 @@ import {
   BriefcaseBusiness,
   UsersRound,
   Library,
-  Newspaper, Share2
+  Newspaper, Share2,
+  Mail
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { pipelineLeads } from '@/lib/leads/old-students';
@@ -80,6 +81,13 @@ export function Sidebar() {
       icon: Library,
       badge: null,
       visible: can('talents:write')
+    },
+    {
+      title: 'Danh sách email',
+      href: '/talents/email-lists',
+      icon: Mail,
+      badge: null,
+      visible: can('talents:export')
     },
     {
       title: 'Tuyển dụng ekip',
