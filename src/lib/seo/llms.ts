@@ -12,6 +12,8 @@ export function llmsSummary(): string {
 
 > DienVienVN là nền tảng hồ sơ diễn viên và kết nối casting trực tuyến tại Việt Nam. Diễn viên tạo hồ sơ (ảnh, số đo, kỹ năng, kinh nghiệm, self-tape) và ứng tuyển các dự án đang casting; đạo diễn, nhà sản xuất, casting director và agency tìm diễn viên, đăng dự án casting và tuyển ekip. Có bản tiếng Anh tại ${u('/en')}.
 
+Diễn viên nộp hồ sơ 7 bước (thông tin cá nhân, số đo, kinh nghiệm, kỹ năng, mức độ sẵn sàng vai, hình ảnh, đào tạo diễn xuất), xác nhận email để tạo tài khoản, sau đó đăng nhập để chỉnh sửa hồ sơ và ứng tuyển các dự án đang casting. Hồ sơ được đội ngũ casting duyệt trước khi giới thiệu tới nhà sản xuất. Đơn vị đào tạo liên kết: ACT Academy.
+
 ## Dành cho diễn viên
 - [Nộp hồ sơ diễn viên](${u('/nop-ho-so')}): Tạo hồ sơ gồm ảnh chân dung, toàn thân, chiều cao, cân nặng, giọng vùng miền, ngoại ngữ, kỹ năng (võ thuật, nhảy, nhạc cụ, thể thao), kinh nghiệm diễn xuất và self-tape. Hồ sơ được duyệt và đồng ý công khai sẽ có trang riêng dạng dienvienvn.com/<tên-diễn-viên>.
 - [Dự án đang casting](${u('/du-an')}): Danh sách phim điện ảnh, phim truyền hình, web drama, phim ngắn, quảng cáo (TVC) và MV đang tuyển diễn viên, kèm yêu cầu từng vai (giới tính, độ tuổi), địa điểm, thời gian quay, thù lao và hạn nộp. Ứng tuyển trực tiếp trên web.
