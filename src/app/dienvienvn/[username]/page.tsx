@@ -4,6 +4,7 @@ import { PublicTalentProfile } from '@/components/dienvienvn/public-talents';
 import { getPublicTalent } from '@/lib/dienvienvn/public-talents';
 import { SITE_URL } from '@/lib/dienvienvn/hosts';
 import { localizeMetadata } from '@/lib/dienvienvn/i18n/server';
+import { jsonLdHtml } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,11 +37,12 @@ export default async function PublicTalentPage({ params }: Props) {
     url,
     image: t.photos.map(p => p.url),
     jobTitle: 'Diễn viên',
+    description: `Diễn viên ${t.name}${t.age != null ? `, ${t.age} tuổi` : ''}${t.home_city ? `, ${t.home_city}` : ''}${t.trainings[0] ? `. Đào tạo: ${t.trainings[0]}` : ''}. Hồ sơ trên DienVienVN.`,
     affiliation: { '@type': 'Organization', name: 'DienVienVN', url: `${SITE_URL}/` }
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       <PublicTalentProfile talent={t} shareUrl={url} />
     </>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 
+import { trackSignUp } from '@/lib/analytics';
 import { useTx } from './i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -194,6 +195,7 @@ export function CrewSignup() {
         setExists(!!data.exists);
         return setError(data.error || 'Không gửi được. Vui lòng thử lại.');
       }
+      trackSignUp('crew');
       setSent(email.trim().toLowerCase());
     } catch {
       setError('Mất kết nối mạng. Vui lòng thử lại.');

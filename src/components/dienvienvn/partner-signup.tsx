@@ -1,6 +1,7 @@
 'use client';
 
 
+import { trackSignUp } from '@/lib/analytics';
 import { useTx } from './i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -42,6 +43,7 @@ export function PartnerSignup() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.ok) return setError(body.error || 'Không gửi được đăng ký. Vui lòng thử lại.');
+      trackSignUp('producer');
       setDone(body.message);
     } catch {
       setError('Mất kết nối mạng. Vui lòng thử lại.');

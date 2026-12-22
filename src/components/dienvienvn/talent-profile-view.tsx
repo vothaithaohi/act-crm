@@ -1,6 +1,7 @@
 'use client';
 
 
+import { trackGAEvent } from '@/lib/analytics';
 import { useTx } from './i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -209,10 +210,10 @@ function Attr({ label, values }: { label: string; values: string[] }) {
   const tx = useTx();
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--dv-text-tertiary)]">{tx(label)}</p>
-      <div className="mt-1 space-y-0.5 text-[15px]">
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--dv-text-tertiary)]">{tx(label)}</dt>
+      <dd className="mt-1 space-y-0.5 text-[15px]">
         {values.length ? values.map(v => <p key={v}>{tx(v)}</p>) : <p className="text-[var(--dv-text-tertiary)]">—</p>}
-      </div>
+      </dd>
     </div>
   );
 }
@@ -235,12 +236,12 @@ function ContactCard({ talent, partner, contactHref }: { talent: PublicTalent; p
           <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--dv-text-tertiary)]">{tx("Liên hệ diễn viên")}</p>
           <div className="mt-3 space-y-2">
             {partner.phone && (
-              <a href={`tel:${partner.phone.replace(/[^\d+]/g, '')}`} className="dv-btn dv-btn-primary w-full !h-11 !py-0 text-[15px]">
+              <a href={`tel:${partner.phone.replace(/[^\d+]/g, '')}`} onClick={() => trackGAEvent('view_actor_contact', { actor_id: talent.username, contact_method: 'phone' })} className="dv-btn dv-btn-primary w-full !h-11 !py-0 text-[15px]">
                 <Phone className="h-4 w-4" /> {tx(partner.phone)}
               </a>
             )}
             {partner.email && (
-              <a href={`mailto:${partner.email}`} className="dv-btn dv-btn-secondary w-full !h-11 !py-0 text-[14px]">
+              <a href={`mailto:${partner.email}`} onClick={() => trackGAEvent('view_actor_contact', { actor_id: talent.username, contact_method: 'email' })} className="dv-btn dv-btn-secondary w-full !h-11 !py-0 text-[14px]">
                 <Mail className="h-4 w-4 shrink-0" /> <span className="truncate">{tx(partner.email)}</span>
               </a>
             )}
@@ -299,7 +300,7 @@ export function TalentProfileBody({
   ].filter(Boolean);
 
   return (
-    <div className="space-y-7">
+    <article className="space-y-7">
       <MediaGallery talent={talent} />
 
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -337,11 +338,11 @@ export function TalentProfileBody({
           </div>
 
           <Section title={tx("Ngoại hình")}>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               <Attr label="Số đo" values={measures} />
               <Attr label="Độ tuổi" values={age != null ? [`${age} tuổi`] : []} />
               <Attr label="Giới tính" values={genderText(talent.gender) ? [genderText(talent.gender)] : []} />
-            </div>
+            </dl>
           </Section>
 
           {talent.experience.length > 0 && (
@@ -432,6 +433,6 @@ export function TalentProfileBody({
           )}
         </aside>
       </div>
-    </div>
+    </article>
   );
 }

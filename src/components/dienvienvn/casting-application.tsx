@@ -1,6 +1,7 @@
 'use client';
 
 
+import { trackGAEvent, trackSignUp } from '@/lib/analytics';
 import { useTx } from './i18n';
 import Link from 'next/link';
 import { checkDraft } from '@/lib/dienvienvn/draft-schema';
@@ -438,6 +439,12 @@ export function CastingApplication({ mode = 'create' }: { mode?: 'create' | 'edi
         localStorage.removeItem(DRAFT_KEY);
       } catch {
         /* bỏ qua */
+      }
+      // GA4: đăng ký + hoàn tất hồ sơ lần đầu (+ ứng tuyển nếu nộp kèm vai)
+      trackSignUp('actor');
+      trackGAEvent('profile_completed', { completion_rate: computeCompletion(draft, maxVisited) });
+      if (target && data.applicationSaved !== false) {
+        trackGAEvent('apply_casting', { project_id: target.project.id, project_name: target.project.display_name, role_name: target.role.name });
       }
       setResult({
         id: data.id,

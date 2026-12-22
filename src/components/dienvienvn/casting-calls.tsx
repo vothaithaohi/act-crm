@@ -116,10 +116,10 @@ function CallTags({ c }: { c: Call }) {
 }
 
 /** Trang /du-an: danh sách vai đang tuyển (theo mẫu castingnetworks.com/casting-calls). */
-export function CastingCalls() {
+export function CastingCalls({ initialProjects }: { /** Đã tải trên máy chủ (bot đọc được ngay) */ initialProjects?: PublicProject[] | null } = {}) {
   const tx = useTx();
   const href = useDvvnHref();
-  const [projects, setProjects] = useState<PublicProject[] | null>(null);
+  const [projects, setProjects] = useState<PublicProject[] | null>(initialProjects ?? null);
   const [type, setType] = useState('all');
   const [gender, setGender] = useState<'all' | 'male' | 'female'>('all');
   const [age, setAge] = useState('');
@@ -132,10 +132,11 @@ export function CastingCalls() {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
+    if (initialProjects) return;
     fetchPublicProjects()
       .then(list => setProjects(list.filter(p => !isDeadlinePassed(p.deadline))))
       .catch(() => setProjects([]));
-  }, []);
+  }, [initialProjects]);
   useProjectTranslations((projects || []).map(p => p.id));
 
   const calls = useMemo<Call[]>(

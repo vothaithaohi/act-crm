@@ -1,6 +1,7 @@
 'use client';
 
 
+import { trackGAEvent } from '@/lib/analytics';
 import { useProjectTranslations, useTx } from './i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -73,23 +74,24 @@ function ShareButton({ url, title, label = 'Chia sẻ', className = '' }: { url:
   );
 }
 
-export function ProjectDetail({ projectId, roleParam }: { projectId: string; roleParam?: string }) {
+export function ProjectDetail({ projectId, roleParam, initialProject }: { projectId: string; roleParam?: string; /** Đã tải trên máy chủ (bot đọc được ngay) */ initialProject?: PublicProject }) {
   const tx = useTx();
   const href = useDvvnHref();
-  const [project, setProject] = useState<PublicProject | null | undefined>(undefined);
+  const [project, setProject] = useState<PublicProject | null | undefined>(initialProject);
   const [error, setError] = useState('');
   const [applyRole, setApplyRole] = useState<ProjectRole | null>(null);
   const session = useActorSession();
 
   // Trang dự án công khai: ai cũng xem được; ứng tuyển cần đăng nhập hoặc nộp hồ sơ mới
   useEffect(() => {
+    if (initialProject) return;
     fetchPublicProject(projectId)
       .then(setProject)
       .catch(e => {
         setError(e instanceof Error ? e.message : 'Không tải được dự án.');
         setProject(null);
       });
-  }, [projectId]);
+  }, [projectId, initialProject]);
   useProjectTranslations(project ? [project.id] : []);
 
   // Link vai (/du-an/ten-du-an/ten-vai): cuộn tới vai đó
@@ -360,8 +362,10 @@ function ApplySheet({
     setSubmitting(true);
     try {
       const r = await applyToRole({ project_id: project.id, role_id: role.id, selftape_url: selftape.trim(), selftape_urls: picked, selftape_items: filled, note: note.trim() });
-      if (r.ok) setDoneName(r.full_name);
-      else {
+      if (r.ok) {
+        trackGAEvent('apply_casting', { project_id: project.id, project_name: project.display_name, role_name: role.name });
+        setDoneName(r.full_name);
+      } else {
         setError(r.error);
         setAuthRequired(!!r.authRequired);
       }

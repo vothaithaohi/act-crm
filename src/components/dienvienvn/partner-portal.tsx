@@ -1,6 +1,7 @@
 'use client';
 
 
+import { trackGAEvent } from '@/lib/analytics';
 import { useTx } from './i18n';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -483,12 +484,12 @@ export function PartnerTalentProfile({ username }: { username: string }) {
               <h2 className="text-[19px] font-semibold">{tx("Liên hệ")}</h2>
               <div className="mt-3 space-y-2 text-[15px]">
                 {t.phone && (
-                  <a href={`tel:${t.phone}`} className="flex items-center gap-2 font-semibold">
+                  <a href={`tel:${t.phone}`} onClick={() => trackGAEvent('view_actor_contact', { actor_id: t.username || username, contact_method: 'phone' })} className="flex items-center gap-2 font-semibold">
                     <Phone className="h-4 w-4 shrink-0" /> {tx(formatPhone(t.phone))}
                   </a>
                 )}
                 {t.email && (
-                  <a href={`mailto:${t.email}`} className="flex items-center gap-2 break-all text-[var(--dv-text-secondary)] hover:text-[var(--dv-text)]">
+                  <a href={`mailto:${t.email}`} onClick={() => trackGAEvent('view_actor_contact', { actor_id: t.username || username, contact_method: 'email' })} className="flex items-center gap-2 break-all text-[var(--dv-text-secondary)] hover:text-[var(--dv-text)]">
                     <Mail className="h-4 w-4 shrink-0" /> {tx(t.email)}
                   </a>
                 )}
@@ -715,6 +716,7 @@ export function PartnerProjectForm({ projectId }: { projectId?: string }) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.id) return setError(body.error || 'Không lưu được. Vui lòng thử lại.');
+      if (!editing) trackGAEvent('casting_inquiry', { inquiry_type: 'post_casting' });
       router.push(href(`/doi-tac/du-an/${body.id}`));
     } catch {
       setError('Mất kết nối mạng. Vui lòng thử lại.');
@@ -1109,6 +1111,7 @@ export function PartnerCrewJobForm({ jobId }: { jobId?: string }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.id) return setError(body.error || 'Không lưu được. Vui lòng thử lại.');
       // Đã gửi tin: bỏ bản nháp
+      if (!editing) trackGAEvent('casting_inquiry', { inquiry_type: 'post_crew_job' });
       if (!editing) await nap.discard();
       router.push(href('/doi-tac?tin=da-gui'));
     } catch {

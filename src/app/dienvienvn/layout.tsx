@@ -13,7 +13,8 @@ import './dienvienvn.css';
 import { localizeMetadata } from '@/lib/dienvienvn/i18n/server';
 
 /** Google Analytics 4 của DienVienVN (chỉ chạy trên tên miền dienvienvn.com). */
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || 'G-HSCCK5DSHP';
+import { GA_ID } from '@/lib/analytics';
+import { AnalyticsBootstrap } from '@/components/dienvienvn/analytics-bootstrap';
 
 const TITLE = 'DienVienVN — Đúng người. Đúng vai.';
 const DESCRIPTION =
@@ -55,6 +56,13 @@ export default async function DienVienVNLayout({ children }: { children: React.R
   return (
     <LangProvider lang={lang} dict={dictFor(lang)}>
     <BasePathProvider base={base}>
+      {/* Bản tóm tắt cho AI (React tự đưa thẻ <link> lên <head>) */}
+      {onPublicDomain && (
+        <>
+          <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Summary" />
+          <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLM Full Directory" />
+        </>
+      )}
       <div className="dv-root">
         <TalentDrawerProvider>{children}</TalentDrawerProvider>
         <ImpersonationBar />
@@ -67,6 +75,7 @@ export default async function DienVienVNLayout({ children }: { children: React.R
           <Script id="dvvn-gtag" strategy="afterInteractive">
             {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
           </Script>
+          <AnalyticsBootstrap />
         </>
       )}
     </BasePathProvider>

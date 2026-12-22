@@ -12,7 +12,6 @@ export function GET(req: NextRequest) {
         'Disallow: /dang-nhap',
         'Disallow: /tao-mat-khau',
         'Disallow: /tai-khoan',
-        'Disallow: /du-an/',
         'Disallow: /nsx/',
         'Disallow: /doi-tac',
         '',
