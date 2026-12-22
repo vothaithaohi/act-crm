@@ -66,7 +66,8 @@ export function TalentFilterSidebar() {
     (filterCriteria.reviewStatus && filterCriteria.reviewStatus !== 'all') ||
     (filterCriteria.source && filterCriteria.source !== 'all') ||
     (filterCriteria.referral && filterCriteria.referral !== 'all') ||
-    Boolean(filterCriteria.trainingSchools && filterCriteria.trainingSchools.length > 0);
+    Boolean(filterCriteria.trainingSchools && filterCriteria.trainingSchools.length > 0) ||
+    (filterCriteria.submittedWithin && filterCriteria.submittedWithin !== 'all');
 
   return (
     <div className="w-80 shrink-0 bg-card rounded-2xl border p-5 shadow-xs space-y-6 h-fit sticky top-20">
@@ -299,6 +300,43 @@ export function TalentFilterSidebar() {
               className="w-1/2 px-2.5 py-1.5 rounded-lg border bg-background text-xs outline-none focus:border-brand-500"
             />
           </div>
+        </div>
+
+        {/* Thời gian nộp hồ sơ */}
+        <div>
+          <label className="block font-semibold text-muted-foreground uppercase tracking-wider text-[10px] mb-1.5">
+            Thời gian nộp
+          </label>
+          <select
+            value={filterCriteria.submittedWithin || 'all'}
+            onChange={(e) => setFilterCriteria(p => ({ ...p, submittedWithin: e.target.value as typeof p.submittedWithin }))}
+            className="w-full px-2.5 py-1.5 rounded-lg border bg-background focus:border-brand-500 outline-none"
+          >
+            <option value="all">Tất cả</option>
+            <option value="today">Hôm nay</option>
+            <option value="7d">7 ngày qua</option>
+            <option value="30d">30 ngày qua</option>
+            <option value="range">Từ ngày – Đến ngày</option>
+          </select>
+          {filterCriteria.submittedWithin === 'range' && (
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="date"
+                aria-label="Từ ngày"
+                value={filterCriteria.submittedFrom ?? ''}
+                onChange={(e) => setFilterCriteria(p => ({ ...p, submittedFrom: e.target.value || undefined }))}
+                className="w-1/2 min-w-0 px-2 py-1.5 rounded-lg border bg-background text-xs outline-none focus:border-brand-500"
+              />
+              <span className="text-muted-foreground">-</span>
+              <input
+                type="date"
+                aria-label="Đến ngày"
+                value={filterCriteria.submittedTo ?? ''}
+                onChange={(e) => setFilterCriteria(p => ({ ...p, submittedTo: e.target.value || undefined }))}
+                className="w-1/2 min-w-0 px-2 py-1.5 rounded-lg border bg-background text-xs outline-none focus:border-brand-500"
+              />
+            </div>
+          )}
         </div>
 
         {/* 4. Height Range */}

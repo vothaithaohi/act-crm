@@ -158,9 +158,9 @@ function MediaGallery({ talent }: { talent: PublicTalent }) {
         </div>
         {/* Điện thoại: 1 hàng ảnh nhỏ dưới ảnh chính; máy tính: lưới 2×2 bên phải */}
         {side.length > 0 && (
-          <div className={`grid grid-cols-4 gap-2 md:h-[440px] md:gap-2.5 ${side.length > 1 ? 'md:grid-cols-2' : 'md:grid-cols-1'} ${side.length > 2 ? 'md:grid-rows-2' : ''}`}>
+          <div className={`grid grid-cols-4 gap-2 md:h-[440px] md:gap-2.5 ${side.length > 1 ? 'md:grid-cols-2' : 'md:grid-cols-1'} ${side.length > 2 ? 'md:grid-rows-2' : 'md:grid-rows-1'}`}>
             {side.map((m, k) => (
-              <div key={m.url + k} className={`aspect-[3/4] md:aspect-auto ${side.length === 3 && k === 2 ? 'md:col-span-2' : ''}`}>
+              <div key={m.url + k} className={`aspect-[3/4] md:aspect-auto md:h-full md:min-h-0 ${side.length === 3 && k === 2 ? 'md:col-span-2' : ''}`}>
                 <MediaTile m={m} onOpen={() => setOpen(k + 1)} />
               </div>
             ))}
@@ -280,7 +280,8 @@ export function TalentProfileBody({
   const isAct = talent.trainings.some(t => /ACT Academy/i.test(t));
   const age = partner?.age ?? talent.age;
   const credits = talent.experience.reduce((n, g) => n + g.items.length, 0);
-  const subtitle = [age != null ? `${age} tuổi` : '', genderText(talent.gender), talent.work_cities[0] || ''].filter(Boolean);
+  const place = talent.home_city || '';
+  const subtitle = [age != null ? `${age} tuổi` : '', genderText(talent.gender), place].filter(Boolean);
   const badges = [
     isAct ? { icon: Award, title: 'Học viên ACT Academy', desc: 'Đào tạo diễn xuất bài bản' } : null,
     credits >= 3 ? { icon: Clapperboard, title: 'Nhiều kinh nghiệm', desc: `Đã tham gia ${credits} dự án` } : null,
@@ -310,7 +311,7 @@ export function TalentProfileBody({
                 {subtitle.map((s, k) => (
                   <span key={s} className="inline-flex items-center gap-1">
                     {k > 0 && <span className="text-[#c7c7cc]">•</span>}
-                    {k === subtitle.length - 1 && talent.work_cities[0] === s && <MapPin className="h-3.5 w-3.5" />}
+                    {k === subtitle.length - 1 && place === s && <MapPin className="h-3.5 w-3.5" />}
                     {tx(s)}
                   </span>
                 ))}

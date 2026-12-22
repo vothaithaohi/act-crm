@@ -10,7 +10,7 @@ import { experienceGroups, skillGroups, trainingList } from './talent-sections';
 /**
  * Hồ sơ diễn viên hiển thị công khai: chỉ hồ sơ ĐÃ DUYỆT và diễn viên ĐỒNG Ý công khai.
  * Chỉ gồm ảnh, nghệ danh, kỹ năng, kinh nghiệm, đào tạo — không bao giờ có SĐT, email,
- * địa chỉ, ngày sinh/tuổi, chiều cao, số đo.
+ * địa chỉ chi tiết (chỉ tên tỉnh/thành nơi ở), ngày sinh, số đo.
  */
 export interface PublicTalent {
   username: string;
@@ -26,6 +26,8 @@ export interface PublicTalent {
   willingness: string[];
   /** Tỉnh thành sẵn sàng quay */
   work_cities: string[];
+  /** Tỉnh/thành nơi ở (chỉ tên tỉnh, không có địa chỉ chi tiết) */
+  home_city?: string | null;
   photos: { label: string; url: string }[];
   experience: { group: string; items: string[] }[];
   skills: { group: string; items: string[] }[];
@@ -37,7 +39,7 @@ export interface PublicTalent {
 }
 
 const PUBLIC_COLUMNS =
-  'username, full_name, email, dob, gender, height_cm, weight_kg, role_willingness, willing_work_cities, headshot_url, fullbody_url, compcard_url, acting_experience, vietnamese_accents, languages, instruments, sports, dancing, martial_arts, singing, academic_profile';
+  'username, full_name, email, dob, gender, height_cm, weight_kg, role_willingness, willing_work_cities, city, province, headshot_url, fullbody_url, compcard_url, acting_experience, vietnamese_accents, languages, instruments, sports, dancing, martial_arts, singing, academic_profile';
 
 export function toPublicTalent(t: TalentProfile): PublicTalent {
   return {
@@ -50,6 +52,7 @@ export function toPublicTalent(t: TalentProfile): PublicTalent {
     act_levels: Array.from(new Set([t.academic_profile?.highest_act_level, ...(t.academic_profile?.enrollments || []).map(e => e.level)].filter(Boolean) as string[])),
     willingness: Array.isArray(t.role_willingness) ? t.role_willingness : [],
     work_cities: Array.from(new Set((Array.isArray(t.willing_work_cities) ? t.willing_work_cities : []).map(c => provinceLabel(c) || c).filter(Boolean))),
+    home_city: provinceLabel(t.city || t.province || '') || null,
     photos: [
       { label: 'Chân dung', url: t.headshot_url },
       { label: 'Toàn thân', url: t.fullbody_url },

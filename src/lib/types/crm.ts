@@ -607,6 +607,10 @@ export interface CastingFilterCriteria {
   /** Nguồn giới thiệu: 'all' | '__any' (có người giới thiệu) | '__none' | mã giới thiệu */
   referral?: string;
   trainingSchools?: string[];
+  /** Thời gian nộp hồ sơ: 'all' | 'today' | '7d' | '30d' | 'range' (dùng submittedFrom/submittedTo, yyyy-mm-dd) */
+  submittedWithin?: 'all' | 'today' | '7d' | '30d' | 'range';
+  submittedFrom?: string;
+  submittedTo?: string;
 }
 
 export interface WebhookLog {

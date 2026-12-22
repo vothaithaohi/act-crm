@@ -180,6 +180,7 @@ function toProfile(a: ProducerApplicant, roleName: string): PublicTalent {
     act_levels: [],
     willingness: Array.isArray(t.role_willingness) ? t.role_willingness : [],
     work_cities: Array.from(new Set((t.willing_work_cities || []).map(c => provinceLabel(c) || c).filter(Boolean))),
+    home_city: t.city ? provinceLabel(t.city) : null,
     photos: [
       { label: 'Chân dung', url: t.headshot_url },
       { label: 'Toàn thân', url: t.fullbody_url },

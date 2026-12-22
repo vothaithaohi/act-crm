@@ -214,7 +214,10 @@ const initialFilterCriteria: CastingFilterCriteria = {
   tattoos: 'all',
   reviewStatus: 'all',
   source: 'all',
-  trainingSchools: []
+  trainingSchools: [],
+  submittedWithin: 'all',
+  submittedFrom: undefined,
+  submittedTo: undefined
 };
 
 const CRMContext = createContext<CRMContextType | undefined>(undefined);
@@ -242,6 +245,25 @@ function mergeLocalSubmissions(list: TalentProfile[]): TalentProfile[] {
 }
 
 /** Sắp xếp: hồ sơ mới nộp / mới tạo lên đầu. */
+/** Lọc theo thời gian nộp hồ sơ (giờ máy người dùng; nộp = submitted_at, không có thì created_at). */
+function submittedInRange(t: TalentProfile, f: CastingFilterCriteria): boolean {
+  const time = Date.parse(t.submitted_at || t.created_at || '');
+  if (!time) return false;
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const today = startOfDay(new Date());
+  const DAY = 86400000;
+  if (f.submittedWithin === 'today') return time >= today;
+  if (f.submittedWithin === '7d') return time >= today - 6 * DAY;
+  if (f.submittedWithin === '30d') return time >= today - 29 * DAY;
+  if (f.submittedWithin === 'range') {
+    const from = f.submittedFrom ? startOfDay(new Date(`${f.submittedFrom}T00:00:00`)) : null;
+    const to = f.submittedTo ? startOfDay(new Date(`${f.submittedTo}T00:00:00`)) + DAY : null;
+    if (from !== null && time < from) return false;
+    if (to !== null && time >= to) return false;
+  }
+  return true;
+}
+
 function sortByNewest(list: TalentProfile[]): TalentProfile[] {
   const time = (t: TalentProfile) => Date.parse(t.submitted_at || t.created_at || '') || 0;
   return [...list].sort((a, b) => time(b) - time(a));
@@ -1121,6 +1143,10 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
         ...(talent.academic_profile?.external_trainings || []).map(e => e.school_name)
       ]);
       if (!filterCriteria.trainingSchools.some(s => schools.has(s))) return false;
+    }
+
+    if (filterCriteria.submittedWithin && filterCriteria.submittedWithin !== 'all') {
+      if (!submittedInRange(talent, filterCriteria)) return false;
     }
 
     if (filterCriteria.searchQuery.trim() && !matchesPerson(talent, filterCriteria.searchQuery)) return false;
