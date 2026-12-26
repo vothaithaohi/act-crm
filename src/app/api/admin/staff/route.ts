@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
 
   let authId: string | null = null;
   let passwordSet = true;
+  // Email đã có tài khoản DienVienVN (diễn viên / đối tác / ekip): vẫn đặt mật khẩu vừa nhập để đăng nhập CRM được ngay
+  let existingAccount = false;
   const { data: created, error: createError } = await g.db.auth.admin.createUser({
     email: input.email,
     password,
@@ -39,9 +41,16 @@ export async function POST(req: NextRequest) {
       console.error('[crm] Không tạo được tài khoản đăng nhập:', createError.message);
       return NextResponse.json({ error: 'Không tạo được tài khoản đăng nhập. Vui lòng thử lại.' }, { status: 500 });
     }
-    // Email đã có tài khoản (VD: từng nộp hồ sơ diễn viên): giữ nguyên mật khẩu hiện tại của người đó
+    // Email đã có tài khoản (VD: từng nộp hồ sơ diễn viên): đặt mật khẩu vừa nhập + xác nhận email
+    // (tài khoản tạo bằng email mời chưa xác nhận thì Supabase chặn đăng nhập dù đúng mật khẩu)
     authId = await findAuthUserId(g.db, input.email);
-    passwordSet = false;
+    if (!authId) return NextResponse.json({ error: 'Email này đã có tài khoản nhưng không tìm thấy để cập nhật. Vui lòng thử lại.' }, { status: 500 });
+    const { error: pwError } = await g.db.auth.admin.updateUserById(authId, { password, email_confirm: true });
+    if (pwError) {
+      console.error('[crm] Không đặt được mật khẩu cho tài khoản có sẵn:', pwError.message);
+      return NextResponse.json({ error: 'Email này đã có tài khoản nhưng không đặt được mật khẩu. Vui lòng thử lại.' }, { status: 500 });
+    }
+    existingAccount = true;
   } else {
     authId = created.user?.id || null;
   }
@@ -68,5 +77,5 @@ export async function POST(req: NextRequest) {
     console.error('[crm] Không lưu được hồ sơ nhân sự:', error.message);
     return NextResponse.json({ error: 'Đã tạo tài khoản đăng nhập nhưng không lưu được hồ sơ nhân sự.' }, { status: 500 });
   }
-  return NextResponse.json({ profile, passwordSet });
+  return NextResponse.json({ profile, passwordSet, existingAccount });
 }

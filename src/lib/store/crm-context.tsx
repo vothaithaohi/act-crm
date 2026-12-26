@@ -521,7 +521,11 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password: cleanPassword });
       if (error) {
-        toast.error('Đăng nhập không thành công', { description: 'Email hoặc mật khẩu không đúng.' });
+        toast.error('Đăng nhập không thành công', {
+          description: /not confirmed/i.test(error.message)
+            ? 'Tài khoản chưa xác nhận email. Nhờ Ban Giám Đốc bấm Sửa nhân sự này và đặt lại mật khẩu để kích hoạt.'
+            : 'Email hoặc mật khẩu không đúng.'
+        });
         return false;
       }
       const staff = await fetchStaffProfile(supabase, cleanEmail);
@@ -976,12 +980,15 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
           toast.error('Không tạo được nhân sự', { description: body.error || 'Vui lòng thử lại.' });
           return false;
         }
-        setTeamMembers(prev => [body.profile as Profile, ...prev]);
-        toast.success('Đã tạo tài khoản nhân sự', {
-          description: body.passwordSet
-            ? `${body.profile.full_name} đăng nhập bằng email và mật khẩu vừa đặt.`
-            : `Email này đã có tài khoản từ trước — ${body.profile.full_name} dùng mật khẩu hiện tại của mình (hoặc đặt mật khẩu mới bằng nút Sửa).`
-        });
+        setTeamMembers(prev => (prev.some(m => m.id === body.profile.id) ? prev : [body.profile as Profile, ...prev]));
+        if (body.existingAccount) {
+          toast.warning('Đã tạo nhân sự từ tài khoản DienVienVN có sẵn', {
+            duration: 15000,
+            description: `Email này đã có tài khoản trên DienVienVN (VD: hồ sơ diễn viên). Mật khẩu đã được đổi thành mật khẩu vừa đặt, dùng chung cho CRM và DienVienVN. Hãy báo cho ${body.profile.full_name}.`
+          });
+        } else {
+          toast.success('Đã tạo tài khoản nhân sự', { description: `${body.profile.full_name} đăng nhập bằng email và mật khẩu vừa đặt.` });
+        }
         return true;
       } catch {
         toast.error('Mất kết nối mạng. Vui lòng thử lại.');

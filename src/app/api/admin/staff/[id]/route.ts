@@ -35,7 +35,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (password) {
     const authId = await findAuthUserId(g.db, profile.email);
     if (!authId) return NextResponse.json({ error: 'Đã lưu thông tin nhưng nhân sự này chưa có tài khoản đăng nhập.' }, { status: 400 });
-    const { error: pwError } = await g.db.auth.admin.updateUserById(authId, { password });
+    // Xác nhận email luôn: tài khoản tạo bằng email mời (VD: diễn viên chưa bấm link) bị chặn đăng nhập dù đúng mật khẩu
+    const { error: pwError } = await g.db.auth.admin.updateUserById(authId, { password, email_confirm: true });
     if (pwError) return NextResponse.json({ error: 'Đã lưu thông tin nhưng không đổi được mật khẩu.' }, { status: 500 });
   }
   return NextResponse.json({ profile });
