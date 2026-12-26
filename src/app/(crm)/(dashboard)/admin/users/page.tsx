@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   ShieldCheck, 
   UserPlus, 
@@ -36,6 +36,9 @@ export default function AdminUsersPage() {
   const { teamMembers, currentUser, addTeamMember, updateTeamMember, deleteTeamMember, switchRole } = useCRM();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // Đang lưu: khoá nút để bấm nhiều lần không gửi nhiều yêu cầu (ref chặn cả 2 cú bấm sát nhau)
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [editingMember, setEditingMember] = useState<Profile | null>(null);
 
   // Form fields
@@ -87,7 +90,11 @@ export default function AdminUsersPage() {
       return;
     }
 
-    let ok: boolean;
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    let ok = false;
+    try {
     if (editingMember) {
       ok = await updateTeamMember({
         ...editingMember,
@@ -111,6 +118,10 @@ export default function AdminUsersPage() {
         status,
         last_login: new Date().toISOString()
       });
+    }
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
 
     if (ok) setIsModalOpen(false);
@@ -468,9 +479,10 @@ export default function AdminUsersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-lg shadow-sm"
+                  disabled={saving}
+                  className="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-lg shadow-sm disabled:opacity-60 disabled:cursor-wait"
                 >
-                  {editingMember ? 'Lưu Thay Đổi' : 'Tạo Tài Khoản'}
+                  {saving ? 'Đang lưu…' : editingMember ? 'Lưu Thay Đổi' : 'Tạo Tài Khoản'}
                 </button>
               </div>
             </form>

@@ -57,6 +57,13 @@ export async function POST(req: NextRequest) {
     updated_at: now
   };
   const { data: profile, error } = await g.db.from('profiles').insert(row).select('*').single();
+  // Trùng mã: cùng người vừa được tạo bởi một yêu cầu khác gửi cùng lúc (VD: bấm nút nhiều lần) → coi như thành công
+  if (error && error.code === '23505' && authId) {
+    const { data: same } = await g.db.from('profiles').select('*').eq('id', authId).maybeSingle();
+    if (same && String(same.email || '').trim().toLowerCase() === input.email.trim().toLowerCase()) {
+      return NextResponse.json({ profile: same, passwordSet: true });
+    }
+  }
   if (error) {
     console.error('[crm] Không lưu được hồ sơ nhân sự:', error.message);
     return NextResponse.json({ error: 'Đã tạo tài khoản đăng nhập nhưng không lưu được hồ sơ nhân sự.' }, { status: 500 });
